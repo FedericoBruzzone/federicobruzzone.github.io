@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="$root$/style.css">
+    <link rel="stylesheet" href="$root$/prism.css">
+    <link rel="stylesheet" href="$root$/code.css">
+    <link rel="stylesheet" href="$root$/posts/post.css">
+$for(css)$
+    <link rel="stylesheet" href="$root$/posts/css/$css$">
+$endfor$
+
+    <script src="$root$/scripts/prism.js" defer></script>
+    <script src="$root$/scripts/prism-mlir.js" defer></script>
+    <script src="$root$/scripts/toc.js" defer></script>
+$if(mathjax)$
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-MML-AM_CHTML"></script>
+$endif$
+
+    <!-- Favicon -->
+    <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16x16.png">
+    <link rel="manifest" href="/favicon/site.webmanifest">
+    <meta name="msapplication-TileColor" content="#da532c">
+    <meta name="theme-color" content="#ffffff">
+
+    <!-- RSS feed -->
+    <link rel="alternate" type="application/rss+xml" title="Federico Bruzzone — Feed" href="/feed.xml">
+
+    <meta name="description" content="$description$">
+    <title>$pagetitle$</title>
+</head>
+
+<body>
+    <!-- Generated from $source$ by scripts/build-posts.js. Do not edit. -->
+    <div id="root-folder" value="$root$"></div>
+    <div id="header"></div>
+
+    <main>
+        <h1>$for(icons)$<img src="$root$/$icons.src$" alt="$icons.alt$" width="20px"/> $endfor$$title$</h1>
+
+$body$
+
+$if(bibtex)$
+        <div class="bibtex" year="$bibtex.year$" month="$bibtex.month$"></div>
+$endif$
+$if(cites)$
+        <div class="bibliography"></div>
+$endif$
+    </main>
+
+    <div id="footer"></div>
+    <script src="$root$/scripts/toggle-theme.js"></script>
+    <script src="$root$/scripts/load-header.js"></script>
+    <script src="$root$/scripts/load-footer.js"></script>
+    <script src="$root$/scripts/load-cits.js"></script>
+    <script src="$root$/scripts/load-bib.js"></script>
+</body>
+
+</html>

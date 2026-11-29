@@ -1,15 +1,17 @@
-name: Build RSS feed
+name: Build posts and RSS feed
 
-# Regenerates feed.xml whenever a content source changes and commits the result.
-# feed.xml is intentionally NOT in `paths`, so the commit this workflow makes does
-# not retrigger the workflow (no loop). The push to main then triggers the normal
-# GitHub Pages branch deploy, publishing the updated feed.
+# Builds posts/**/*.md into HTML, regenerates scripts/posts-data.js and feed.xml,
+# and commits the result. The generated files are intentionally NOT in `paths`,
+# so the commit this workflow makes does not retrigger the workflow (no loop).
+# The push to main then triggers the normal GitHub Pages branch deploy.
 
 on:
   push:
     branches: [main]
     paths:
-      - 'scripts/posts-data.js'
+      - 'posts/**/*.md'
+      - 'scripts/pandoc/**'
+      - 'scripts/build-posts.js'
       - 'scripts/research-data.js'
       - 'scripts/gen-feed.js'
       - '.github/workflows/feed.yml'
@@ -22,6 +24,10 @@ concurrency:
   group: build-feed
   cancel-in-progress: false
 
+env:
+  # Keep in sync with the local pandoc, so local and CI builds are byte-identical.
+  PANDOC_VERSION: '3.10.2'
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -32,17 +38,25 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Install pandoc
+        run: |
+          wget -q "https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/pandoc-${PANDOC_VERSION}-1-amd64.deb"
+          sudo dpkg -i "pandoc-${PANDOC_VERSION}-1-amd64.deb"
+
+      - name: Build posts
+        run: node scripts/build-posts.js
+
       - name: Generate feed.xml
         run: node scripts/gen-feed.js
 
-      - name: Commit feed.xml if changed
+      - name: Commit generated files if changed
         run: |
-          if git diff --quiet -- feed.xml; then
-            echo "feed.xml unchanged; nothing to commit."
+          git add -A posts scripts/posts-data.js feed.xml
+          if git diff --cached --quiet; then
+            echo "Nothing changed; nothing to commit."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add feed.xml
-          git commit -m "chore: regenerate feed.xml"
+          git commit -m "chore: build posts and regenerate feed.xml"
           git push

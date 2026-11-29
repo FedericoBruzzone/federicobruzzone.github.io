@@ -7,8 +7,12 @@
     <link rel="stylesheet" href="../style.css">
     <link rel="stylesheet" href="../prism.css">
     <link rel="stylesheet" href="../code.css">
+    <link rel="stylesheet" href="../posts/post.css">
+    <link rel="stylesheet" href="../posts/css/bordered-tables.css">
 
     <script src="../scripts/prism.js" defer></script>
+    <script src="../scripts/prism-mlir.js" defer></script>
+    <script src="../scripts/toc.js" defer></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-MML-AM_CHTML"></script>
 
     <!-- Favicon -->
@@ -19,452 +23,347 @@
     <meta name="msapplication-TileColor" content="#da532c">
     <meta name="theme-color" content="#ffffff">
 
+    <!-- RSS feed -->
+    <link rel="alternate" type="application/rss+xml" title="Federico Bruzzone — Feed" href="/feed.xml">
+
+    <meta name="description" content="Empirical study of MLIR optimization passes on Apple M4 Pro using native AoT binaries. Five research questions on tiling, lowering paths, loop fusion, cross-kernel behavior, and the gap to Apple Accelerate/AMX. Includes a roofline analysis with IREE.">
     <title>MLIR Empirical Study on AArch64 (Apple M4 Pro)</title>
-
-    <style>
-        .roofline-figure {
-            margin: 1.5em 0;
-            text-align: center;
-        }
-
-        .roofline-figure img {
-            max-width: 100%;
-            height: auto;
-        }
-
-        .roofline-figure figcaption {
-            margin-top: 0.5em;
-            font-size: 0.85em;
-            color: #555;
-        }
-
-        table {
-            border-collapse: collapse;
-            width: 100%;
-            margin: 1em 0;
-            font-size: 0.9em;
-        }
-
-        .table-scroll {
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-        }
-
-        th, td {
-            border: 1px solid #ccc;
-            padding: 0.4em 0.7em;
-            text-align: left;
-        }
-
-        th {
-            background: #f4f4f4;
-        }
-
-        blockquote {
-            border-left: 3px solid var(--post-bg-color);
-            margin: 1.2em 0;
-            padding: 0.6em 1em;
-            color: var(--post-foot-color);
-            font-size: 0.95em;
-        }
-    </style>
 </head>
 
 <body>
+    <!-- Generated from posts/mlir-study.md by scripts/build-posts.js. Do not edit. -->
     <div id="root-folder" value=".."></div>
     <div id="header"></div>
 
     <main>
-        <!-- <div id="toc" data-toc-start="h2"></div> -->
-        <div class="post-body">
-            <h1><img src="images/MLIR.png" alt="MLIR logo" width="20px"/> <img src="images/LLVM.png" alt="LLVM logo" width="20px"/> MLIR Empirical Study on AArch64 (Apple M4 Pro)</h1>
+        <h1><img src="../posts/images/MLIR.png" alt="MLIR logo" width="20px"/> <img src="../posts/images/LLVM.png" alt="LLVM logo" width="20px"/> MLIR Empirical Study on AArch64 (Apple M4 Pro)</h1>
 
-        <div style="display: flex; justify-content: center;">
-            <div class="alert-box">
-                Thanks for taking an interest in this post. I wrote it mostly in my spare time and for myself, so it's silly and nonsensical :'D
-                IREE, for example, are there, but I was only interested in aspects that interested me personally; even if placed correctly in the graph, it's not well framed.
-                However, RQ5 has led to numerous contributions to MLIR (see <a href="https://github.com/llvm/llvm-project/pull/201180">201180</a>, <a href="https://github.com/llvm/llvm-project/pull/202766">202766</a>). 
-                It is currently underway and we are discussing it in this <a href="https://github.com/llvm/llvm-project/pull/202118">PR (202118)</a>. 
-                As soon as we understand the correct path, I will make a new updated post to clarify everything.
-            </div>
-        </div>
-
-
-            <p>
-                I ran an empirical study of <b>MLIR</b> optimization passes on an Apple M4 Pro (AArch64, single thread,
-                FP32) to understand how far standard MLIR tooling can take you — and where the ceiling is relative to
-                production compilers and hardware-specific libraries.
-            </p>
-
-            <p>
-                The study is organized around five research questions, all focused on matrix-multiplication and related
-                kernels. The full source, scripts, and results are available at
-                <a href="https://github.com/federicobruzzone/mlir-study">github.com/federicobruzzone/mlir-study</a>.
-            </p>
-
-            <h2>Roofline</h2>
-
-            <p>
-                The roofline plot below situates all measured kernels against the hardware performance ceilings of
-                the M4 Pro. The three ceiling lines correspond to scalar FP32 peak (\(9\,\text{GFLOP/s}\)), NEON FP32 peak
-                (\(36\,\text{GFLOP/s}\)), and Accelerate/AMX (\(313\,\text{GFLOP/s}\) measured at \(N=1024\)). Generated by
-                <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/scripts/plot_roofline.py">plot_roofline.py</a>
-                from <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/results/roofline.csv">roofline.csv</a>.
-            </p>
-
-            <blockquote>
-                <b>How to read this plot.</b>
-                The x-axis is <i>arithmetic intensity</i> — FLOPs performed per byte transferred from memory
-                (log scale). The y-axis is measured throughput in GFLOP/s (log scale).
-                The diagonal line rising from the left is the memory-bandwidth ceiling: a kernel that
-                moves \(B\) bytes at \(68\,\text{GB/s}\) can sustain at most \(68B\) FLOPs/s regardless of
-                how fast the FPUs are.
-                The horizontal lines are the compute ceilings: scalar, NEON, and AMX.
-                A kernel's <i>ridge point</i> — where the diagonal meets a horizontal ceiling — is the
-                minimum arithmetic intensity needed to be compute-bound at that ceiling.
-                Points to the <b>left</b> of the ridge are memory-bound; points to the <b>right</b> are
-                compute-bound. The gap between a point and the ceiling above it is the efficiency headroom
-                still available.
-            </blockquote>
-
-            <figure class="roofline-figure">
-                <img src="images/roofline-mlir-m4.png"
-                     alt="Roofline model — Apple M4 Pro, single thread FP32. Points: MLIR tiled T=16, MLIR explicit vec T=16, Accelerate BLAS, IREE mobile block, Softmax, Conv2d." />
-                <figcaption>
-                    Roofline — Apple M4 Pro (single thread, FP32). Log-log axes. The IREE mobile block and Accelerate
-                    BLAS matmul approach or exceed the NEON ceiling; MLIR tiled T=16 sits well below it.
-                    Softmax (purple cross) is theoretically compute-bound (AI \(\approx 0.63\) &gt; ridge \(\approx 0.53\)) but reaches only \(4.6\%\) efficiency due to scalar <code>math.exp</code> with no SIMD.
-                </figcaption>
-            </figure>
-
-            <p>
-                <b>MLIR tiled T=16</b> (blue circles) sits between the scalar and NEON ceilings,
-                reaching \(18\text{–}25\,\text{GFLOP/s}\) — the auto-vectorizer fires, but not to NEON peak.
-                <b>MLIR vec (gather)</b> and <b>MLIR vec+interchange</b> both land below the scalar ceiling:
-                the gather variant suffers from stride-\(N\) loads on \(B\); interchange fixes the loop order but
-                still emits masked scalar loads — the two are indistinguishable in wall-clock time.
-                <b>Accelerate</b> (red diamonds) exceeds the AMX ceiling at large \(N\), consistent with
-                \(313\,\text{GFLOP/s}\) measured at \(N=1024\).
-                The <b>IREE mobile block</b> reaches \(109.1\,\text{GFLOP/s}\) — between NEON and AMX — thanks to
-                its fused depthwise+pointwise lowering.
-            </p>
-
-            <blockquote>
-                <b>How the ceiling values are derived.</b>
-                <br>
-                <b>Scalar \(9\,\text{GFLOP/s}\)</b> — theoretical only:
-                \(1\,\text{FMA/cycle} \times 2\,\text{FLOPs/FMA} \times 4.5\,\text{GHz} = 9\,\text{GFLOP/s}\).
-                No measurement involved, pure architecture.
-                <br>
-                <b>NEON \(36\,\text{GFLOP/s}\)</b> — theoretical only:
-                \(4\,\text{lanes f32}\,(128\text{-bit}) \times 2\,\text{FLOPs/lane (FMA)} \times 4.5\,\text{GHz} = 36\,\text{GFLOP/s}\).
-                Assumes 1 NEON FMA pipe; no measurement.
-                <br>
-                <b>AMX/Accelerate \(313\,\text{GFLOP/s}\)</b> — measured:
-                <code>cblas_sgemm</code> at \(N=1024\) with the NITER loop, read from
-                <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/results/rq5_vs_baseline.csv">rq5_vs_baseline.csv</a>.
-                This is a proxy for the AMX ceiling, not the theoretical peak of the coprocessor —
-                Accelerate does not necessarily saturate AMX at \(100\%\), so the true AMX peak may be higher.
-            </blockquote>
-
-            <h2>Setup</h2>
-
-            <p>
-                Every experiment lowers a kernel written in the
-                <a href="https://mlir.llvm.org/docs/Dialects/Linalg/">Linalg dialect</a> down to native code through
-                one of five lowering pipelines:
-            </p>
-
-            <ul>
-                <li><b>Affine</b> — <code>convert-linalg-to-affine-loops</code> → <code>lower-affine</code> → LLVM (<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/pipelines/to_affine.sh">to_affine.sh</a>)</li>
-                <li><b>SCF</b> — <code>convert-linalg-to-loops</code> → LLVM (<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/pipelines/to_scf.sh">to_scf.sh</a>)</li>
-                <li><b>Tiled</b> — Affine + <code>affine-loop-tile=tile-sizes=T,T,T</code> (<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/pipelines/to_affine_tiled.sh">to_affine_tiled.sh</a>)</li>
-                <li><b>Fused</b> — Tiled + <code>affine-loop-fusion</code> (<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/pipelines/to_affine_fused.sh">to_affine_fused.sh</a>)</li>
-                <li><b>Vectorized</b> — Tiled + <code>affine-super-vectorize</code> (explicit NEON) (<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/pipelines/to_vector.sh">to_vector.sh</a>)</li>
-                <li><b>Vec+Interchange</b> — Tiled + <code>--enable-loopinterchange</code> + <code>affine-super-vectorize</code> (<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/pipelines/to_vector_interchange.sh">to_vector_interchange.sh</a>)</li>
-            </ul>
-
-            <p>
-                All MLIR kernels are compiled to <b>native AoT binaries</b> via
-                <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/scripts/_compile_native.sh"><code>_compile_native.sh</code></a>
-                (<code>mlir-translate --mlir-to-llvmir</code> then Homebrew LLVM 22 <code>clang -O3 -march=native</code>).
-                <code>mlir-runner</code> (JIT) was abandoned for timing. Baselines use Apple Accelerate via cblas. Wall-time is measured with
-                <a href="https://github.com/sharkdp/hyperfine">hyperfine</a>. The hardware target is an Apple
-                M4 Pro: \(12\) cores, \(64\,\text{KB}\) L1-D, \(4\,\text{MB}\) L2, \(24\,\text{GB}\) RAM, \(68\,\text{GB/s}\) memory bandwidth.
-            </p>
-
-            <h3>Eliminating process overhead</h3>
-
-            <p>
-                A critical methodological issue: <code>hyperfine</code> measures the wall-time of the entire
-                process — macOS startup, dynamic linking (\({\sim}50\,\text{ms}\) fixed cost), input allocation and fill,
-                <i>then</i> the kernel. For a matmul at \(N=128\), the actual kernel takes \({\sim}1\,\text{ms}\) while the total
-                process time is \({\sim}57\,\text{ms}\): <b>\(98\%\) overhead, \(2\%\) compute</b>.
-            </p>
-            <p>
-                The fix: an <code>scf.for</code> loop with <code>NITER</code> iterations wraps the kernel call
-                inside every <code>@main()</code> (see
-                <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/kernels/matmul/bench.mlir.tpl">bench.mlir.tpl</a>).
-                The output fill is inside the loop (necessary because
-                <code>linalg.matmul</code> accumulates into C, so C must be reset each iteration). Scripts
-                divide hyperfine wall-time by <code>NITER</code> to recover per-call latency. NITER is
-                chosen so startup is &lt;10% of total:
-            </p>
-            <table>
-                <thead><tr><th>N</th><th>NITER</th><th>Approx. total time</th><th>Overhead fraction</th></tr></thead>
-                <tbody>
-                    <tr><td>128</td><td>100</td><td>~200 ms</td><td>&lt; 25%</td></tr>
-                    <tr><td>256</td><td>20</td><td>~200 ms</td><td>&lt; 20%</td></tr>
-                    <tr><td>512</td><td>5</td><td>~250 ms</td><td>&lt; 15%</td></tr>
-                    <tr><td>1024</td><td>2</td><td>~1.5 s</td><td>&lt; 5%</td></tr>
-                </tbody>
-            </table>
-            <p>
-                The same Homebrew LLVM 22 toolchain is used for both <code>mlir-translate</code> and
-                <code>clang</code>, avoiding IR-attribute mismatches that occur when Xcode's bundled clang
-                encounters LLVM 22 intrinsic attributes.
-            </p>
-
-            <h2>Research Questions and Key Findings</h2>
-
-            <h3>RQ1 — Tile size vs. performance across problem sizes</h3>
-
-            <p>
-                Sweeping tile sizes \(T \in \{16, 32, 64, 128, 256\}\) across \(N \in \{128, 256, 512, 1024\}\)
-                (<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/scripts/rq1_sweep_tiles.sh">rq1_sweep_tiles.sh</a>, <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/scripts/llvm_mca_analysis.sh">llvm_mca_analysis.sh</a>, <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/results/rq1_tiling.csv">rq1_tiling.csv</a>, <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/results/llvm_mca.csv">llvm_mca.csv</a>),
-                the optimal tile is <b>\(T=32\)</b>, which at \(N=1024\) reaches \(24.4\,\text{GFLOP/s}\) and beats \(T=16\) (\(20.4\,\text{GFLOP/s}\))
-                at all large problem sizes. <b>\(T=16\) and \(T=32\) are \(4\text{–}6\times\) faster than \(T=64\)</b> (\(N=1024\): \(0.088\,\text{s}\) vs \(0.653\,\text{s}\)).
-                Static analysis with <code>llvm-mca</code> reveals <i>identical IPC</i> for \(T=16\) and \(T=64\) (both \(1.81\)) —
-                the code quality is the same. The speedup is entirely a cache effect: at \(T=64\) with
-                <code>--mattr=apple-m4 -O3</code>, the stride between tiles is an exact power-of-2 multiple of the
-                \(64\,\text{KB}\) L1 size, causing systematic cache-set aliasing and catastrophic eviction.
-                Runtime performance and static IPC are decoupled near cache-size boundaries.
-                <code>llvm-mca</code> cannot predict this; only measurement reveals it.
-            </p>
-
-            <h3>RQ2 — Affine vs. SCF vs. tiled lowering paths</h3>
-
-            <p>
-                The Affine and SCF paths produce <b>less than \(3\%\) difference</b> at all problem sizes — they are
-                effectively equivalent once LLVM optimizes them. Tiling (\(T=16\)) gives a <b>\(4\text{–}8\times\) speedup</b> over
-                untiled paths at \(N \geq 256\) (\(N=1024\): from \(863\,\text{ms}\) down to \(106\,\text{ms}\))
-                (<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/scripts/rq2_compare_paths.sh">rq2_compare_paths.sh</a>, <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/results/rq2_paths.csv">rq2_paths.csv</a>).
-            </p>
-
-            <h3>RQ3 — Impact of <code>affine-loop-fusion</code> on a matmul+relu+bias chain</h3>
-
-            <p>
-                No measurable effect (\(\Delta < 1\sigma\)). The matmul \(O(N^3)\) completely dominates: the elementwise relu and
-                bias add account for less than \(0.2\%\) of total time, leaving nothing for fusion to exploit
-                (<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/scripts/rq3_fusion.sh">rq3_fusion.sh</a>, <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/results/rq3_fusion.csv">rq3_fusion.csv</a>,
-                kernel: <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/kernels/elementwise/chain.mlir">elementwise/chain.mlir</a>).
-            </p>
-
-            <h3>RQ4 — Tiling behavior across kernels</h3>
-
-            <p>
-                Tiling helps compute-bound kernels (conv2d, batch_matmul) in the same way it helps matmul.
-                <b>Softmax is the exception</b>: tiling is irrelevant not because it is memory-bound, but
-                because its bottleneck is scalar <code>math.exp</code> with no SIMD — tiling the loop does
-                not help scalar transcendental throughput
-                (<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/scripts/rq4_workloads.sh">rq4_workloads.sh</a>, <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/results/rq4_workloads.csv">rq4_workloads.csv</a>).
-            </p>
-
-            <h4>Conv2d (56×56, 64 channels, 3×3 kernel — <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/kernels/conv2d/conv2d.mlir">conv2d.mlir</a>)</h4>
-
-            <p>
-                Conv2d is compute-bound in theory, but the standard lowering of
-                <code>linalg.conv_2d_nhwc_hwcf</code> emits naive nested loops with no im2col transform and no
-                spatial tiling, producing poor data reuse across the kernel window. The result sits far below
-                even the scalar FP32 ceiling: roughly \({\sim}3\,\text{GFLOP/s}\) against a \(9\,\text{GFLOP/s}\) scalar peak. The fix
-                requires rewriting conv as im2col followed by a matmul — something IREE does automatically but
-                the standard pass set does not provide.
-            </p>
-
-            <h4>Softmax (512×512, row-wise — <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/kernels/reduction/softmax.mlir">softmax.mlir</a>)</h4>
-
-            <p>
-                Softmax has an arithmetic intensity of \(\approx 0.63\) FLOPs/byte, which is
-                <i>above</i> the NEON ridge point (\(36 / 68 \approx 0.53\) FLOPs/byte) — so it is
-                theoretically compute-bound, not memory-bound. Yet the measured throughput is only
-                <b>\(1.66\,\text{GFLOP/s}\)</b> (\(4.6\%\) of the roofline bound). The real bottleneck is
-                <code>math.exp</code>: the standard MLIR lowering emits it as a scalar library call
-                with no SIMD vectorization, and the sequential <code>scf.for</code> reduction loops
-                introduce carried dependencies that prevent instruction-level parallelism.
-                Tiling the outer loops is irrelevant — it cannot help scalar transcendental throughput.
-                The fix requires either a vectorized <code>exp</code> approximation or a fused
-                online-softmax kernel (as in <a href="https://arxiv.org/abs/2205.14135">Flash Attention</a>),
-                neither of which the standard dialect set provides.
-            </p>
-
-            <h3>RQ5 — MLIR standard passes vs. Apple Accelerate (AMX)</h3>
-
-            <p>
-                At \(N=1024\) there is a <b>\({\sim}17\times\) performance gap</b> between the best MLIR tiled kernel (\({\sim}18.6\,\text{GFLOP/s}\)
-                at \(T=16\)) and Apple Accelerate (\(313\,\text{GFLOP/s}\)).
-                Explicit MLIR vectorization via <code>affine-super-vectorize</code> (<b>MLIR vec, gather</b>) is
-                <b>\({\sim}2.4\times\) slower</b> than the auto-vectorized tiled path (\(7.8\) vs \(18.6\,\text{GFLOP/s}\)):
-                the vectorizer puts \(k\) innermost, causing a stride-\(N\) gather on \(B\) instead of unit-stride loads.
-                Adding <code>--enable-loopinterchange</code> (<b>vec+interchange</b>) reorders the loop so \(j\) is
-                innermost (unit-stride for \(B\) and \(C\)), but the improvement is negligible (\(7.88\,\text{GFLOP/s}\)): the
-                vectorizer still emits <code>vector.transfer_read</code> without <code>in_bounds</code>, forcing masked
-                scalar loads even on contiguous accesses. This may be related to an
-                <a href="https://discourse.llvm.org/t/mlir-affine-affine-super-vectorize-does-not-set-in-bounds-on-transfer-ops-for-statically-divisible-shapes/90785">open upstream MLIR bug</a>
-                where <code>affine-super-vectorize</code> fails to set <code>in_bounds</code> on statically divisible shapes —
-                I am currently investigating whether this is the root cause.
-                AMX is inaccessible from any MLIR standard pass
-                (<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/scripts/rq5_vs_baseline.sh">rq5_vs_baseline.sh</a>, <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/results/rq5_vs_baseline.csv">rq5_vs_baseline.csv</a>).
-            </p>
-
-            <h4>Why <code>affine-super-vectorize</code> destroys the information LLVM needs</h4>
-
-            <p>
-                Without <code>affine-super-vectorize</code>, LLVM receives the scalar loop intact.
-                It can run SCEV and TTI to analyse the stride pattern, compute the gather cost,
-                and decide to leave the loop scalar:
-            </p>
-
-            <pre><code class="language-llvm">; loop over k — LLVM sees the stride:
+<div style="display: flex; justify-content: center;">
+<div class="alert-box">
+<p>Thanks for taking an interest in this post. I wrote it mostly in my spare time and for myself, so it's silly and nonsensical :'D
+IREE, for example, are there, but I was only interested in aspects that interested me personally; even if placed correctly in the graph, it's not well framed.
+However, RQ5 has led to numerous contributions to MLIR (see <a href="https://github.com/llvm/llvm-project/pull/201180">201180</a>, <a href="https://github.com/llvm/llvm-project/pull/202766">202766</a>).
+It is currently underway and we are discussing it in this <a href="https://github.com/llvm/llvm-project/pull/202118">PR (202118)</a>.
+As soon as we understand the correct path, I will make a new updated post to clarify everything.</p>
+</div>
+</div>
+<p>I ran an empirical study of <strong>MLIR</strong> optimization passes on an Apple M4 Pro (AArch64, single thread,
+FP32) to understand how far standard MLIR tooling can take you — and where the ceiling is relative to
+production compilers and hardware-specific libraries.</p>
+<p>The study is organized around five research questions, all focused on matrix-multiplication and related
+kernels. The full source, scripts, and results are available at
+<a href="https://github.com/federicobruzzone/mlir-study">github.com/federicobruzzone/mlir-study</a>.</p>
+<h2 id="roofline">Roofline</h2>
+<p>The roofline plot below situates all measured kernels against the hardware performance ceilings of
+the M4 Pro. The three ceiling lines correspond to scalar FP32 peak (<span class="math inline">\(9\,\text{GFLOP/s}\)</span>), NEON FP32 peak
+(<span class="math inline">\(36\,\text{GFLOP/s}\)</span>), and Accelerate/AMX (<span class="math inline">\(313\,\text{GFLOP/s}\)</span> measured at <span class="math inline">\(N=1024\)</span>). Generated by
+<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/scripts/plot_roofline.py">plot_roofline.py</a>
+from <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/results/roofline.csv">roofline.csv</a>.</p>
+<blockquote>
+<p><strong>How to read this plot.</strong>
+The x-axis is <em>arithmetic intensity</em> — FLOPs performed per byte transferred from memory
+(log scale). The y-axis is measured throughput in GFLOP/s (log scale).
+The diagonal line rising from the left is the memory-bandwidth ceiling: a kernel that
+moves <span class="math inline">\(B\)</span> bytes at <span class="math inline">\(68\,\text{GB/s}\)</span> can sustain at most <span class="math inline">\(68B\)</span> FLOPs/s regardless of
+how fast the FPUs are.
+The horizontal lines are the compute ceilings: scalar, NEON, and AMX.
+A kernel's <em>ridge point</em> — where the diagonal meets a horizontal ceiling — is the
+minimum arithmetic intensity needed to be compute-bound at that ceiling.
+Points to the <strong>left</strong> of the ridge are memory-bound; points to the <strong>right</strong> are
+compute-bound. The gap between a point and the ceiling above it is the efficiency headroom
+still available.</p>
+</blockquote>
+<figure class="roofline-figure">
+<img src="images/roofline-mlir-m4.png" alt="Roofline model — Apple M4 Pro, single thread FP32. Points: MLIR tiled T=16, MLIR explicit vec T=16, Accelerate BLAS, IREE mobile block, Softmax, Conv2d." />
+<figcaption>
+Roofline — Apple M4 Pro (single thread, FP32). Log-log axes. The IREE mobile block and Accelerate
+BLAS matmul approach or exceed the NEON ceiling; MLIR tiled T=16 sits well below it.
+Softmax (purple cross) is theoretically compute-bound (AI <span class="math inline">\(\approx 0.63\)</span> &gt; ridge <span class="math inline">\(\approx 0.53\)</span>) but reaches only <span class="math inline">\(4.6\%\)</span> efficiency due to scalar <code>math.exp</code> with no SIMD.
+</figcaption>
+</figure>
+<p><strong>MLIR tiled T=16</strong> (blue circles) sits between the scalar and NEON ceilings,
+reaching <span class="math inline">\(18\text{–}25\,\text{GFLOP/s}\)</span> — the auto-vectorizer fires, but not to NEON peak.
+<strong>MLIR vec (gather)</strong> and <strong>MLIR vec+interchange</strong> both land below the scalar ceiling:
+the gather variant suffers from stride-<span class="math inline">\(N\)</span> loads on <span class="math inline">\(B\)</span>; interchange fixes the loop order but
+still emits masked scalar loads — the two are indistinguishable in wall-clock time.
+<strong>Accelerate</strong> (red diamonds) exceeds the AMX ceiling at large <span class="math inline">\(N\)</span>, consistent with
+<span class="math inline">\(313\,\text{GFLOP/s}\)</span> measured at <span class="math inline">\(N=1024\)</span>.
+The <strong>IREE mobile block</strong> reaches <span class="math inline">\(109.1\,\text{GFLOP/s}\)</span> — between NEON and AMX — thanks to
+its fused depthwise+pointwise lowering.</p>
+<blockquote>
+<p><strong>How the ceiling values are derived.</strong><br />
+<strong>Scalar <span class="math inline">\(9\,\text{GFLOP/s}\)</span></strong> — theoretical only:
+<span class="math inline">\(1\,\text{FMA/cycle} \times 2\,\text{FLOPs/FMA} \times 4.5\,\text{GHz} = 9\,\text{GFLOP/s}\)</span>.
+No measurement involved, pure architecture.<br />
+<strong>NEON <span class="math inline">\(36\,\text{GFLOP/s}\)</span></strong> — theoretical only:
+<span class="math inline">\(4\,\text{lanes f32}\,(128\text{-bit}) \times 2\,\text{FLOPs/lane (FMA)} \times 4.5\,\text{GHz} = 36\,\text{GFLOP/s}\)</span>.
+Assumes 1 NEON FMA pipe; no measurement.<br />
+<strong>AMX/Accelerate <span class="math inline">\(313\,\text{GFLOP/s}\)</span></strong> — measured:
+<code>cblas_sgemm</code> at <span class="math inline">\(N=1024\)</span> with the NITER loop, read from
+<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/results/rq5_vs_baseline.csv">rq5_vs_baseline.csv</a>.
+This is a proxy for the AMX ceiling, not the theoretical peak of the coprocessor —
+Accelerate does not necessarily saturate AMX at <span class="math inline">\(100\%\)</span>, so the true AMX peak may be higher.</p>
+</blockquote>
+<h2 id="setup">Setup</h2>
+<p>Every experiment lowers a kernel written in the
+<a href="https://mlir.llvm.org/docs/Dialects/Linalg/">Linalg dialect</a> down to native code through
+one of five lowering pipelines:</p>
+<ul>
+<li><strong>Affine</strong> — <code>convert-linalg-to-affine-loops</code> → <code>lower-affine</code> → LLVM (<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/pipelines/to_affine.sh">to_affine.sh</a>)</li>
+<li><strong>SCF</strong> — <code>convert-linalg-to-loops</code> → LLVM (<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/pipelines/to_scf.sh">to_scf.sh</a>)</li>
+<li><strong>Tiled</strong> — Affine + <code>affine-loop-tile=tile-sizes=T,T,T</code> (<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/pipelines/to_affine_tiled.sh">to_affine_tiled.sh</a>)</li>
+<li><strong>Fused</strong> — Tiled + <code>affine-loop-fusion</code> (<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/pipelines/to_affine_fused.sh">to_affine_fused.sh</a>)</li>
+<li><strong>Vectorized</strong> — Tiled + <code>affine-super-vectorize</code> (explicit NEON) (<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/pipelines/to_vector.sh">to_vector.sh</a>)</li>
+<li><strong>Vec+Interchange</strong> — Tiled + <code>--enable-loopinterchange</code> + <code>affine-super-vectorize</code> (<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/pipelines/to_vector_interchange.sh">to_vector_interchange.sh</a>)</li>
+</ul>
+<p>All MLIR kernels are compiled to <strong>native AoT binaries</strong> via
+<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/scripts/_compile_native.sh"><code>_compile_native.sh</code></a>
+(<code>mlir-translate --mlir-to-llvmir</code> then Homebrew LLVM 22 <code>clang -O3 -march=native</code>).
+<code>mlir-runner</code> (JIT) was abandoned for timing. Baselines use Apple Accelerate via cblas. Wall-time is measured with
+<a href="https://github.com/sharkdp/hyperfine">hyperfine</a>. The hardware target is an Apple
+M4 Pro: <span class="math inline">\(12\)</span> cores, <span class="math inline">\(64\,\text{KB}\)</span> L1-D, <span class="math inline">\(4\,\text{MB}\)</span> L2, <span class="math inline">\(24\,\text{GB}\)</span> RAM, <span class="math inline">\(68\,\text{GB/s}\)</span> memory bandwidth.</p>
+<h3 id="eliminating-process-overhead">Eliminating process overhead</h3>
+<p>A critical methodological issue: <code>hyperfine</code> measures the wall-time of the entire
+process — macOS startup, dynamic linking (<span class="math inline">\({\sim}50\,\text{ms}\)</span> fixed cost), input allocation and fill,
+<em>then</em> the kernel. For a matmul at <span class="math inline">\(N=128\)</span>, the actual kernel takes <span class="math inline">\({\sim}1\,\text{ms}\)</span> while the total
+process time is <span class="math inline">\({\sim}57\,\text{ms}\)</span>: <strong><span class="math inline">\(98\%\)</span> overhead, <span class="math inline">\(2\%\)</span> compute</strong>.</p>
+<p>The fix: an <code>scf.for</code> loop with <code>NITER</code> iterations wraps the kernel call
+inside every <code>@main()</code> (see
+<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/kernels/matmul/bench.mlir.tpl">bench.mlir.tpl</a>).
+The output fill is inside the loop (necessary because
+<code>linalg.matmul</code> accumulates into C, so C must be reset each iteration). Scripts
+divide hyperfine wall-time by <code>NITER</code> to recover per-call latency. NITER is
+chosen so startup is &lt;10% of total:</p>
+<table>
+<thead>
+<tr>
+<th>N</th>
+<th>NITER</th>
+<th>Approx. total time</th>
+<th>Overhead fraction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>128</td>
+<td>100</td>
+<td>~200 ms</td>
+<td>&lt; 25%</td>
+</tr>
+<tr>
+<td>256</td>
+<td>20</td>
+<td>~200 ms</td>
+<td>&lt; 20%</td>
+</tr>
+<tr>
+<td>512</td>
+<td>5</td>
+<td>~250 ms</td>
+<td>&lt; 15%</td>
+</tr>
+<tr>
+<td>1024</td>
+<td>2</td>
+<td>~1.5 s</td>
+<td>&lt; 5%</td>
+</tr>
+</tbody>
+</table>
+<p>The same Homebrew LLVM 22 toolchain is used for both <code>mlir-translate</code> and
+<code>clang</code>, avoiding IR-attribute mismatches that occur when Xcode's bundled clang
+encounters LLVM 22 intrinsic attributes.</p>
+<h2 id="research-questions-and-key-findings">Research Questions and Key Findings</h2>
+<h3 id="rq1-tile-size-vs.-performance-across-problem-sizes">RQ1 — Tile size vs. performance across problem sizes</h3>
+<p>Sweeping tile sizes <span class="math inline">\(T \in \{16, 32, 64, 128, 256\}\)</span> across <span class="math inline">\(N \in \{128, 256, 512, 1024\}\)</span>
+(<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/scripts/rq1_sweep_tiles.sh">rq1_sweep_tiles.sh</a>, <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/scripts/llvm_mca_analysis.sh">llvm_mca_analysis.sh</a>, <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/results/rq1_tiling.csv">rq1_tiling.csv</a>, <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/results/llvm_mca.csv">llvm_mca.csv</a>),
+the optimal tile is <strong><span class="math inline">\(T=32\)</span></strong>, which at <span class="math inline">\(N=1024\)</span> reaches <span class="math inline">\(24.4\,\text{GFLOP/s}\)</span> and beats <span class="math inline">\(T=16\)</span> (<span class="math inline">\(20.4\,\text{GFLOP/s}\)</span>)
+at all large problem sizes. <strong><span class="math inline">\(T=16\)</span> and <span class="math inline">\(T=32\)</span> are <span class="math inline">\(4\text{–}6\times\)</span> faster than <span class="math inline">\(T=64\)</span></strong> (<span class="math inline">\(N=1024\)</span>: <span class="math inline">\(0.088\,\text{s}\)</span> vs <span class="math inline">\(0.653\,\text{s}\)</span>).
+Static analysis with <code>llvm-mca</code> reveals <em>identical IPC</em> for <span class="math inline">\(T=16\)</span> and <span class="math inline">\(T=64\)</span> (both <span class="math inline">\(1.81\)</span>) —
+the code quality is the same. The speedup is entirely a cache effect: at <span class="math inline">\(T=64\)</span> with
+<code>--mattr=apple-m4 -O3</code>, the stride between tiles is an exact power-of-2 multiple of the
+<span class="math inline">\(64\,\text{KB}\)</span> L1 size, causing systematic cache-set aliasing and catastrophic eviction.
+Runtime performance and static IPC are decoupled near cache-size boundaries.
+<code>llvm-mca</code> cannot predict this; only measurement reveals it.</p>
+<h3 id="rq2-affine-vs.-scf-vs.-tiled-lowering-paths">RQ2 — Affine vs. SCF vs. tiled lowering paths</h3>
+<p>The Affine and SCF paths produce <strong>less than <span class="math inline">\(3\%\)</span> difference</strong> at all problem sizes — they are
+effectively equivalent once LLVM optimizes them. Tiling (<span class="math inline">\(T=16\)</span>) gives a <strong><span class="math inline">\(4\text{–}8\times\)</span> speedup</strong> over
+untiled paths at <span class="math inline">\(N \geq 256\)</span> (<span class="math inline">\(N=1024\)</span>: from <span class="math inline">\(863\,\text{ms}\)</span> down to <span class="math inline">\(106\,\text{ms}\)</span>)
+(<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/scripts/rq2_compare_paths.sh">rq2_compare_paths.sh</a>, <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/results/rq2_paths.csv">rq2_paths.csv</a>).</p>
+<h3 id="rq3-impact-of-affine-loop-fusion-on-a-matmulrelubias-chain">RQ3 — Impact of <code>affine-loop-fusion</code> on a matmul+relu+bias chain</h3>
+<p>No measurable effect (<span class="math inline">\(\Delta &lt; 1\sigma\)</span>). The matmul <span class="math inline">\(O(N^3)\)</span> completely dominates: the elementwise relu and
+bias add account for less than <span class="math inline">\(0.2\%\)</span> of total time, leaving nothing for fusion to exploit
+(<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/scripts/rq3_fusion.sh">rq3_fusion.sh</a>, <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/results/rq3_fusion.csv">rq3_fusion.csv</a>,
+kernel: <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/kernels/elementwise/chain.mlir">elementwise/chain.mlir</a>).</p>
+<h3 id="rq4-tiling-behavior-across-kernels">RQ4 — Tiling behavior across kernels</h3>
+<p>Tiling helps compute-bound kernels (conv2d, batch_matmul) in the same way it helps matmul.
+<strong>Softmax is the exception</strong>: tiling is irrelevant not because it is memory-bound, but
+because its bottleneck is scalar <code>math.exp</code> with no SIMD — tiling the loop does
+not help scalar transcendental throughput
+(<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/scripts/rq4_workloads.sh">rq4_workloads.sh</a>, <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/results/rq4_workloads.csv">rq4_workloads.csv</a>).</p>
+<h4 id="conv2d-5656-64-channels-33-kernel-conv2d.mlir">Conv2d (56×56, 64 channels, 3×3 kernel — <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/kernels/conv2d/conv2d.mlir">conv2d.mlir</a>)</h4>
+<p>Conv2d is compute-bound in theory, but the standard lowering of
+<code>linalg.conv_2d_nhwc_hwcf</code> emits naive nested loops with no im2col transform and no
+spatial tiling, producing poor data reuse across the kernel window. The result sits far below
+even the scalar FP32 ceiling: roughly <span class="math inline">\({\sim}3\,\text{GFLOP/s}\)</span> against a <span class="math inline">\(9\,\text{GFLOP/s}\)</span> scalar peak. The fix
+requires rewriting conv as im2col followed by a matmul — something IREE does automatically but
+the standard pass set does not provide.</p>
+<h4 id="softmax-512512-row-wise-softmax.mlir">Softmax (512×512, row-wise — <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/kernels/reduction/softmax.mlir">softmax.mlir</a>)</h4>
+<p>Softmax has an arithmetic intensity of <span class="math inline">\(\approx 0.63\)</span> FLOPs/byte, which is
+<em>above</em> the NEON ridge point (<span class="math inline">\(36 / 68 \approx 0.53\)</span> FLOPs/byte) — so it is
+theoretically compute-bound, not memory-bound. Yet the measured throughput is only
+<strong><span class="math inline">\(1.66\,\text{GFLOP/s}\)</span></strong> (<span class="math inline">\(4.6\%\)</span> of the roofline bound). The real bottleneck is
+<code>math.exp</code>: the standard MLIR lowering emits it as a scalar library call
+with no SIMD vectorization, and the sequential <code>scf.for</code> reduction loops
+introduce carried dependencies that prevent instruction-level parallelism.
+Tiling the outer loops is irrelevant — it cannot help scalar transcendental throughput.
+The fix requires either a vectorized <code>exp</code> approximation or a fused
+online-softmax kernel (as in <a href="https://arxiv.org/abs/2205.14135">Flash Attention</a>),
+neither of which the standard dialect set provides.</p>
+<h3 id="rq5-mlir-standard-passes-vs.-apple-accelerate-amx">RQ5 — MLIR standard passes vs. Apple Accelerate (AMX)</h3>
+<p>At <span class="math inline">\(N=1024\)</span> there is a <strong><span class="math inline">\({\sim}17\times\)</span> performance gap</strong> between the best MLIR tiled kernel (<span class="math inline">\({\sim}18.6\,\text{GFLOP/s}\)</span>
+at <span class="math inline">\(T=16\)</span>) and Apple Accelerate (<span class="math inline">\(313\,\text{GFLOP/s}\)</span>).
+Explicit MLIR vectorization via <code>affine-super-vectorize</code> (<strong>MLIR vec, gather</strong>) is
+<strong><span class="math inline">\({\sim}2.4\times\)</span> slower</strong> than the auto-vectorized tiled path (<span class="math inline">\(7.8\)</span> vs <span class="math inline">\(18.6\,\text{GFLOP/s}\)</span>):
+the vectorizer puts <span class="math inline">\(k\)</span> innermost, causing a stride-<span class="math inline">\(N\)</span> gather on <span class="math inline">\(B\)</span> instead of unit-stride loads.
+Adding <code>--enable-loopinterchange</code> (<strong>vec+interchange</strong>) reorders the loop so <span class="math inline">\(j\)</span> is
+innermost (unit-stride for <span class="math inline">\(B\)</span> and <span class="math inline">\(C\)</span>), but the improvement is negligible (<span class="math inline">\(7.88\,\text{GFLOP/s}\)</span>): the
+vectorizer still emits <code>vector.transfer_read</code> without <code>in_bounds</code>, forcing masked
+scalar loads even on contiguous accesses. This may be related to an
+<a href="https://discourse.llvm.org/t/mlir-affine-affine-super-vectorize-does-not-set-in-bounds-on-transfer-ops-for-statically-divisible-shapes/90785">open upstream MLIR bug</a>
+where <code>affine-super-vectorize</code> fails to set <code>in_bounds</code> on statically divisible shapes —
+I am currently investigating whether this is the root cause.
+AMX is inaccessible from any MLIR standard pass
+(<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/scripts/rq5_vs_baseline.sh">rq5_vs_baseline.sh</a>, <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/results/rq5_vs_baseline.csv">rq5_vs_baseline.csv</a>).</p>
+<h4 id="why-affine-super-vectorize-destroys-the-information-llvm-needs">Why <code>affine-super-vectorize</code> destroys the information LLVM needs</h4>
+<p>Without <code>affine-super-vectorize</code>, LLVM receives the scalar loop intact.
+It can run SCEV and TTI to analyse the stride pattern, compute the gather cost,
+and decide to leave the loop scalar:</p>
+<pre><code class="language-llvm">; loop over k — LLVM sees the stride:
 %ptr_B = getelementptr float, ptr %B, i64 %stride_2048  ; stride N×4
 %val   = load float, ptr %ptr_B                         ; scalar load
 %acc   = fmul float %val_A, %val</code></pre>
-
-            <p>
-                With <code>affine-super-vectorize</code>, the loop over <code>k</code> has already been
-                replaced by a sequence of scalar extractions and <code>insertelement</code> instructions.
-                LLVM sees a pre-built gather — there is nothing left to analyse:
-            </p>
-
-            <pre><code class="language-llvm">; the k-loop is gone — replaced by insertelement
+<p>With <code>affine-super-vectorize</code>, the loop over <code>k</code> has already been
+replaced by a sequence of scalar extractions and <code>insertelement</code> instructions.
+LLVM sees a pre-built gather — there is nothing left to analyse:</p>
+<pre><code class="language-llvm">; the k-loop is gone — replaced by insertelement
 %v0 = load float, ptr %ptr_B_k0           ; B[k,   j]
 %v1 = insertelement &lt;4 x float&gt; %v0, ...
 %v2 = load float, ptr %ptr_B_k1           ; B[k+1, j]
 %v3 = insertelement &lt;4 x float&gt; %v2, ...
 ; ...
 %result = fmul &lt;4 x float&gt; %vec_A, %vec_B</code></pre>
+<p>LLVM is not able to re-analyse decisions already made by MLIR at a higher level.
+It is like handing someone a puzzle already assembled the wrong way and asking them
+to optimise it — they cannot take it apart and start over.</p>
+<h2 id="iree-kernels-as-real-architecture-building-blocks">IREE Kernels as Real-Architecture Building Blocks</h2>
+<p>The IREE benchmarks are not synthetic microbenchmarks — they are actual PyTorch layers exported
+to MLIR via <a href="https://github.com/iree-org/iree-turbine">iree-turbine</a>
+(<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/scripts/export_models.py">export_models.py</a>),
+compiled with <code>iree-compile</code>, and timed with
+<code>iree-benchmark-module</code>
+(<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/scripts/rq_iree.sh">rq_iree.sh</a>,
+<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/results/rq_iree.csv">rq_iree.csv</a>).
+Unlike <code>iree-run-module</code>, <code>iree-benchmark-module</code> runs entirely
+in-process: <span class="math inline">\(20\)</span> warmup iterations followed by <span class="math inline">\(200\)</span> timed repetitions, reporting
+per-call mean and standard deviation with no process-startup overhead — the same
+principle as the NITER loop used for the MLIR kernels, but built into the tool.
+The benchmark kernel is a MobileNetV2-style inverted residual block:</p>
+<div class="table-scroll">
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Kernel</th>
+<th>PyTorch layer</th>
+<th>Real-world counterpart</th>
+<th>GFLOP/s (IREE)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>linear_relu_512/1024</code></td>
+<td><code>Linear(d,d) + ReLU</code></td>
+<td>FFN projection in a transformer block (BERT, GPT, LLaMA)</td>
+<td>14.3 / 33.2</td>
+</tr>
+<tr>
+<td><code>mha_bert_base</code></td>
+<td><code>MultiheadAttention(d=768, heads=12, seq=128)</code></td>
+<td>Self-attention layer in BERT-base — Q/K/V projections, softmax, weighted sum</td>
+<td>7.66</td>
+</tr>
+<tr>
+<td><code>mobile_block_56x56</code></td>
+<td>Depthwise Conv2d(32, 3×3) + Pointwise Conv2d(32→16, 1×1)</td>
+<td>MobileNetV2-style inverted residual block (depthwise-separable convolution)</td>
+<td>109.1</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The <strong>mobile block</strong> reaches <strong><span class="math inline">\(109.1\,\text{GFLOP/s}\)</span></strong> — well above the NEON ceiling (<span class="math inline">\(36\,\text{GFLOP/s}\)</span>)
+and approaching the AMX ceiling (<span class="math inline">\(313\,\text{GFLOP/s}\)</span>). This is not a measurement artifact: IREE's
+lowering stack fuses the depthwise and pointwise convolutions into a single tiled kernel,
+unlocking data reuse that neither pass can achieve independently. The depthwise convolution
+alone has very low arithmetic intensity, but after pointwise fusion the combined kernel becomes
+heavily compute-bound and IREE manages to use AMX or near-AMX throughput on the fused loop.</p>
+<h2 id="three-tier-result-matmul-10242-single-thread-fp32">Three-tier Result (matmul <span class="math inline">\(1024^2\)</span>, single thread FP32)</h2>
+<table>
+<colgroup>
+<col style="width: 43%" />
+<col style="width: 14%" />
+<col style="width: 42%" />
+</colgroup>
+<thead>
+<tr>
+<th>System</th>
+<th>GFLOP/s</th>
+<th>vs. MLIR naive</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MLIR naive (affine, no tile)</td>
+<td>~2.4</td>
+<td><span class="math inline">\(1\times\)</span></td>
+</tr>
+<tr>
+<td>MLIR tiled T=16</td>
+<td><strong>~19</strong></td>
+<td><span class="math inline">\(8\times\)</span></td>
+</tr>
+<tr>
+<td>IREE production MLIR</td>
+<td>~37</td>
+<td><span class="math inline">\(15\times\)</span></td>
+</tr>
+<tr>
+<td>Apple Accelerate (AMX)</td>
+<td>~313</td>
+<td><span class="math inline">\({\sim}130\times\)</span></td>
+</tr>
+</tbody>
+</table>
+<h2 id="takeaways">Takeaways</h2>
+<p>Standard MLIR passes get you a long way with almost no effort — a single
+<code>affine-loop-tile</code> pass recovers <span class="math inline">\(6\times\)</span> on large matmuls purely from cache reuse.
+Beyond that, the gap to production-quality stacks (IREE, Accelerate) is large and cannot be
+closed from within the standard dialect set: AMX requires vendor-specific intrinsics, and
+auto-vectorization quality depends heavily on how much freedom you leave the LLVM backend.</p>
+<p>If you are targeting Apple Silicon and need more than <span class="math inline">\({\sim}20\,\text{GFLOP/s}\)</span> per thread on dense linear
+algebra, the practical answer today is IREE or Accelerate — not hand-rolled MLIR pipelines.</p>
+<p>I hope you found this study useful. Feel free to
+<a href="https://federicobruzzone.github.io/index.html">reach out</a> if you have questions or
+want to discuss the methodology.</p>
+</div>
 
-            <p>
-                LLVM is not able to re-analyse decisions already made by MLIR at a higher level.
-                It is like handing someone a puzzle already assembled the wrong way and asking them
-                to optimise it — they cannot take it apart and start over.
-            </p>
-
-            <h2>IREE Kernels as Real-Architecture Building Blocks</h2>
-
-            <p>
-                The IREE benchmarks are not synthetic microbenchmarks — they are actual PyTorch layers exported
-                to MLIR via <a href="https://github.com/iree-org/iree-turbine">iree-turbine</a>
-                (<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/scripts/export_models.py">export_models.py</a>),
-                compiled with <code>iree-compile</code>, and timed with
-                <code>iree-benchmark-module</code>
-                (<a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/scripts/rq_iree.sh">rq_iree.sh</a>,
-                <a href="https://github.com/FedericoBruzzone/mlir-study/blob/main/results/rq_iree.csv">rq_iree.csv</a>).
-                Unlike <code>iree-run-module</code>, <code>iree-benchmark-module</code> runs entirely
-                in-process: \(20\) warmup iterations followed by \(200\) timed repetitions, reporting
-                per-call mean and standard deviation with no process-startup overhead — the same
-                principle as the NITER loop used for the MLIR kernels, but built into the tool.
-                The benchmark kernel is a MobileNetV2-style inverted residual block:
-            </p>
-
-            <div class="table-scroll">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Kernel</th>
-                        <th>PyTorch layer</th>
-                        <th>Real-world counterpart</th>
-                        <th>GFLOP/s (IREE)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><code>linear_relu_512/1024</code></td>
-                        <td><code>Linear(d,d) + ReLU</code></td>
-                        <td>FFN projection in a transformer block (BERT, GPT, LLaMA)</td>
-                        <td>14.3 / 33.2</td>
-                    </tr>
-                    <tr>
-                        <td><code>mha_bert_base</code></td>
-                        <td><code>MultiheadAttention(d=768, heads=12, seq=128)</code></td>
-                        <td>Self-attention layer in BERT-base — Q/K/V projections, softmax, weighted sum</td>
-                        <td>7.66</td>
-                    </tr>
-                    <tr>
-                        <td><code>mobile_block_56x56</code></td>
-                        <td>Depthwise Conv2d(32, 3×3) + Pointwise Conv2d(32→16, 1×1)</td>
-                        <td>MobileNetV2-style inverted residual block (depthwise-separable convolution)</td>
-                        <td>109.1</td>
-                    </tr>
-                </tbody>
-            </table>
-            </div>
-
-            <p>
-                The <b>mobile block</b> reaches <b>\(109.1\,\text{GFLOP/s}\)</b> — well above the NEON ceiling (\(36\,\text{GFLOP/s}\))
-                and approaching the AMX ceiling (\(313\,\text{GFLOP/s}\)). This is not a measurement artifact: IREE's
-                lowering stack fuses the depthwise and pointwise convolutions into a single tiled kernel,
-                unlocking data reuse that neither pass can achieve independently. The depthwise convolution
-                alone has very low arithmetic intensity, but after pointwise fusion the combined kernel becomes
-                heavily compute-bound and IREE manages to use AMX or near-AMX throughput on the fused loop.
-            </p>
-
-            <h2>Three-tier Result (matmul \(1024^2\), single thread FP32)</h2>
-
-            <table>
-                <thead>
-                    <tr>
-                        <th>System</th>
-                        <th>GFLOP/s</th>
-                        <th>vs. MLIR naive</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>MLIR naive (affine, no tile)</td>
-                        <td>~2.4</td>
-                        <td>\(1\times\)</td>
-                    </tr>
-                    <tr>
-                        <td>MLIR tiled T=16</td>
-                        <td><b>~19</b></td>
-                        <td>\(8\times\)</td>
-                    </tr>
-                    <tr>
-                        <td>IREE production MLIR</td>
-                        <td>~37</td>
-                        <td>\(15\times\)</td>
-                    </tr>
-                    <tr>
-                        <td>Apple Accelerate (AMX)</td>
-                        <td>~313</td>
-                        <td>\({\sim}130\times\)</td>
-                    </tr>
-                </tbody>
-            </table>
-
-            <h2>Takeaways</h2>
-
-            <p>
-                Standard MLIR passes get you a long way with almost no effort — a single
-                <code>affine-loop-tile</code> pass recovers \(6\times\) on large matmuls purely from cache reuse.
-                Beyond that, the gap to production-quality stacks (IREE, Accelerate) is large and cannot be
-                closed from within the standard dialect set: AMX requires vendor-specific intrinsics, and
-                auto-vectorization quality depends heavily on how much freedom you leave the LLVM backend.
-            </p>
-
-            <p>
-                If you are targeting Apple Silicon and need more than \({\sim}20\,\text{GFLOP/s}\) per thread on dense linear
-                algebra, the practical answer today is IREE or Accelerate — not hand-rolled MLIR pipelines.
-            </p>
-
-            <p>
-                I hope you found this study useful. Feel free to
-                <a href="https://federicobruzzone.github.io/index.html">reach out</a> if you have questions or
-                want to discuss the methodology.
-            </p>
-
-            <div class="bibtex" year="2026" month="June"></div>
-        </div>
+        <div class="bibtex" year="2026" month="June"></div>
     </main>
 
     <div id="footer"></div>
@@ -473,7 +372,6 @@
     <script src="../scripts/load-footer.js"></script>
     <script src="../scripts/load-cits.js"></script>
     <script src="../scripts/load-bib.js"></script>
-    <script src="../scripts/toc.js"></script>
 </body>
 
 </html>

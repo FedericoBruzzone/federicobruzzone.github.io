@@ -2,7 +2,7 @@
 // Generates feed.xml (RSS 2.0) from the hand-authored HTML pages.
 //
 // Sources of truth (each entry carries a machine-readable data-date="YYYY-MM-DD"):
-//   - post.html              -> blog posts                  (category: Post)
+//   - scripts/posts-data.js  -> blog posts, generated from posts/**/*.md (category: Post)
 //   - index.html             -> publications and preprints  (category: Publication / Preprint)
 //   - activities/index.html  -> activities and talks        (category: Activity / Presentation)
 //
