@@ -1551,6 +1551,14 @@ var RESEARCH_DATA = {
 
   openSourcePapersRFCsTalks: [
     {
+      title: "Co-maintainer of the MLIR Vector dialect",
+      url: "https://github.com/llvm/llvm-project/pull/245162",
+      desc: "llvm-project, MLIR",
+      type: "Milestone",
+      date: "2026/11/25",
+      project: "llvm-project"
+    },
+    {
       title: "[RFC][MLIR] Align CODEOWNERS with active reviewing",
       url: "https://discourse.llvm.org/t/rfc-mlir-align-codeowners-with-active-reviewing/92830",
       desc: 'LLVM Discourse, MLIR, joint with <a href="https://github.com/banach-space">Andrzej Warzyński</a>',
@@ -1579,7 +1587,8 @@ var RESEARCH_DATA = {
       title: "A Multi-Dimensional, Per-Pass Empirical Study of the LLVM Optimization Pipeline",
       url: "/presentations/llvm-dev-mtg-2026-poster.pdf",
       desc: '2026 US LLVM Developers\' Meeting, Santa Clara',
-      type: "Poster",
+      type: "Event",
+      status: "Poster",
       date: "2026/10/26\u201328",
       project: "llvm-project"
     },

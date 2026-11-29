@@ -12,9 +12,9 @@
 
   var TYPE_BADGES = {
     "RFC": "project-teal",
-    "Poster": "project-purple",
     "Paper": "project-orange",
-    "Event": "project-blue"
+    "Event": "project-blue",
+    "Milestone": "project-yellow"
   };
 
   var LLVM_COMMUNITY_TITLE = '<img src="posts/images/MLIR.png" alt="MLIR logo" width="17px"/> <img src="posts/images/LLVM.png" alt="LLVM logo" width="17px"/> Being Part of the MLIR/LLVM Community';

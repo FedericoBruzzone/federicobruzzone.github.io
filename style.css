@@ -466,6 +466,12 @@ tr:nth-child(even) {
     color: rgb(120, 120, 120);
 }
 
+.project-yellow {
+    border: 1px solid rgba(215, 165, 0, 0.6);
+    background-color: rgba(215, 165, 0, 0.12);
+    color: rgb(185, 140, 0);
+}
+
 .project-red {
     border: 1px solid rgba(200, 60, 60, 0.6);
     background-color: rgba(200, 60, 60, 0.1);
