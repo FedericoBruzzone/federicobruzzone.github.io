@@ -4,7 +4,7 @@ desc: "A step-by-step walk through the IREE compilation pipeline for a 500x500 f
 date: 2026-10-07
 readTime: "~50 min"
 icons: [IREE, MLIR, LLVM]
-css: [bordered-tables.css]
+classes: [bordered-tables]
 bibtex: true
 ---
 

@@ -7,8 +7,6 @@
     <link rel="stylesheet" href="../style.css">
     <link rel="stylesheet" href="../prism.css">
     <link rel="stylesheet" href="../code.css">
-    <link rel="stylesheet" href="../posts/post.css">
-    <link rel="stylesheet" href="../posts/css/bordered-tables.css">
 
     <script src="../scripts/prism.js" defer></script>
     <script src="../scripts/prism-mlir.js" defer></script>
@@ -35,7 +33,7 @@
     <div id="root-folder" value=".."></div>
     <div id="header"></div>
 
-    <main>
+    <main class="bordered-tables">
         <h1><img src="../posts/images/MLIR.png" alt="MLIR logo" width="20px"/> <img src="../posts/images/LLVM.png" alt="LLVM logo" width="20px"/> MLIR Empirical Study on AArch64 (Apple M4 Pro)</h1>
 
 <div style="display: flex; justify-content: center;">
@@ -134,7 +132,7 @@ The output fill is inside the loop (necessary because
 <code>linalg.matmul</code> accumulates into C, so C must be reset each iteration). Scripts
 divide hyperfine wall-time by <code>NITER</code> to recover per-call latency. NITER is
 chosen so startup is &lt;10% of total:</p>
-<table>
+<table class="post-table">
 <thead>
 <tr>
 <th>N</th>
@@ -270,13 +268,7 @@ per-call mean and standard deviation with no process-startup overhead — the sa
 principle as the NITER loop used for the MLIR kernels, but built into the tool.
 The benchmark kernel is a MobileNetV2-style inverted residual block:</p>
 <div class="table-scroll">
-<table>
-<colgroup>
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-</colgroup>
+<table class="post-table">
 <thead>
 <tr>
 <th>Kernel</th>
@@ -314,12 +306,7 @@ unlocking data reuse that neither pass can achieve independently. The depthwise 
 alone has very low arithmetic intensity, but after pointwise fusion the combined kernel becomes
 heavily compute-bound and IREE manages to use AMX or near-AMX throughput on the fused loop.</p>
 <h2 id="three-tier-result-matmul-10242-single-thread-fp32">Three-tier Result (matmul <span class="math inline">\(1024^2\)</span>, single thread FP32)</h2>
-<table>
-<colgroup>
-<col style="width: 43%" />
-<col style="width: 14%" />
-<col style="width: 42%" />
-</colgroup>
+<table class="post-table">
 <thead>
 <tr>
 <th>System</th>

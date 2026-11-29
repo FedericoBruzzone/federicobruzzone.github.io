@@ -39,7 +39,7 @@ title: "Inside a `linalg.matmul`: A Deep Dive"
 desc: "One or two sentences for the posts list and the feed."
 date: 2026-12-01
 icons: [IREE, MLIR, LLVM]
-css: [bordered-tables.css]
+classes: [bordered-tables]
 bibtex: true
 readTime: "~50 min"
 pinned: true
@@ -54,7 +54,7 @@ mathjax: true
 | `desc` | yes | Description for the posts list, the feed, and `<meta name="description">`. Inline Markdown allowed. |
 | `date` | yes | `YYYY-MM-DD`. Drives sorting, the displayed date ("1 December, 2026"), the feed date, and the BibTeX year and month. |
 | `icons` | no | Logos before the title. A name (`MLIR`) means `posts/images/MLIR.png` with alt "MLIR logo". A value containing `/` (`icons/rss.svg`) is a path from the site root. Shown at 20px in the title and 17px in the list. |
-| `css` | no | Extra stylesheets from `posts/css/`. Available: `bordered-tables.css` (tables with borders and grey header) and `fsa.css` (only for the FSA post). |
+| `classes` | no | Classes added to the page `<main>`, to enable styles scoped to some posts. Available: `bordered-tables` (tables with borders and grey header). |
 | `bibtex` | no | `true` adds the "Cite this page" block at the end, with year and month taken from `date`. |
 | `readTime` | no | Free text, e.g. `"~10 min"`. If missing, it is computed as words / 200 (rounded, at least 1), code blocks excluded. |
 | `pinned` | no | `true` shows the pin icon in the Posts page. |
@@ -139,9 +139,17 @@ A sentence.[^1]
 
 </details>
 ~~~~
-Classes available in every post (`posts/post.css`): `.figure`, `.roofline-figure`, `.paper-figure` (figures with captions), `.finding-box` (highlighted box), `.table-scroll` (horizontal scroll for wide tables).
+Classes available in every post (in `style.css`): `.figure`, `.roofline-figure`, `.paper-figure` (figures with captions), `.finding-box` (highlighted box), `.table-scroll` (horizontal scroll for wide tables).
 
-**Tables.** Use Markdown pipe tables (`| a | b |`). Add `css: [bordered-tables.css]` for bordered tables.
+**Tables.** Use Markdown pipe tables. Every table gets the site table style (`.post-table`) automatically, and column widths are left to the browser. Extra classes go on a line after the table:
+```markdown
+| System | Exchange | Weakening |
+|--------|----------|-----------|
+| Linear | ✓        | ✗         |
+
+: {.bool-table}
+```
+`.bool-table` centers every column but the first. For bordered tables in a whole post, add `classes: [bordered-tables]` to the front matter.
 
 **Comments.** `<!-- ... -->` is copied to the HTML as is: invisible on the page, visible in the source.
 
@@ -167,7 +175,7 @@ Classes available in every post (`posts/post.css`): `.figure`, `.roofline-figure
 - **Renaming or deleting a post:** the build does not delete orphan HTML files. Remove the old `.html` by hand too. Renaming changes the URL and breaks external links.
 - **Drafts:** use `showOnIndex: false`. The post is still reachable by URL and listed in the feed.
 - **New icon:** add `posts/images/Name.png` and use `icons: [Name]`.
-- **New reusable style:** class-based rules go in `posts/post.css`. Rules that restyle whole elements (e.g. `table`) go in a new file in `posts/css/`, enabled with `css:` only where needed.
+- **New reusable style:** add it to `style.css`. Rules that restyle whole elements (e.g. `table`) must be scoped under a class (e.g. `.my-style table`), enabled with `classes: [my-style]` only where needed.
 - **Updating pandoc:** change `PANDOC_VERSION` in the workflow and update pandoc locally too, so outputs stay identical.
 
 ### Where things are
@@ -179,6 +187,6 @@ Classes available in every post (`posts/post.css`): `.figure`, `.roofline-figure
 | `scripts/pandoc/post.html` | page template (head, header, footer, scripts) |
 | `scripts/pandoc/post.lua` | pandoc filter: Prism code markup, citations, dates, read time, icons |
 | `scripts/pandoc/meta.json` | template that extracts the metadata for `posts-data.js` |
-| `posts/post.css`, `posts/css/` | post styles |
+| `style.css` | site styles, post styles included |
 | `scripts/gen-feed.js` | RSS feed |
 | `.nojekyll` | keeps GitHub Pages from running the `.md` files through Jekyll |

@@ -54,6 +54,19 @@ function Code(el)
     '<code class="%s">%s</code>', language_class(el.classes[1]), escape_html(el.text)))
 end
 
+-- Every table gets the site table style. Extra classes come from the
+-- `: {.bool-table}` line after the table. Pipe tables with long rows would get
+-- fixed column widths (a <colgroup>): let the browser size the columns instead.
+function Table(el)
+  for i, spec in ipairs(el.colspecs) do
+    el.colspecs[i] = { spec[1], pandoc.ColWidthDefault }
+  end
+  if not el.classes:includes("post-table") then
+    el.classes:insert(1, "post-table")
+  end
+  return el
+end
+
 -- [@Key] becomes a numbered reference resolved by load-cits.js. A bare @name
 -- (e.g. a GitHub handle) is left as plain text.
 function Cite(el)
@@ -102,7 +115,7 @@ function Pandoc(doc)
   local pagetitle = pandoc.utils.stringify(doc.meta.title or "")
   local description = pandoc.utils.stringify(doc.meta.desc or "")
 
-  doc = doc:walk({ CodeBlock = CodeBlock, Code = Code, Cite = Cite })
+  doc = doc:walk({ CodeBlock = CodeBlock, Code = Code, Cite = Cite, Table = Table })
   local meta = doc.meta
   meta.pagetitle = pagetitle
   meta.description = description

@@ -7,7 +7,6 @@
     <link rel="stylesheet" href="../style.css">
     <link rel="stylesheet" href="../prism.css">
     <link rel="stylesheet" href="../code.css">
-    <link rel="stylesheet" href="../posts/post.css">
 
     <script src="../scripts/prism.js" defer></script>
     <script src="../scripts/prism-mlir.js" defer></script>
@@ -95,14 +94,7 @@ They are based on the following structural rules (where <span class="math inline
 </ul>
 </p>
 <p>Substructural type systems arise by <a href="https://en.wikipedia.org/wiki/Substructural_type_system">selectively restricting</a> these rules. Removing different rules yields different disciplines for how often a variable may appear:</p>
-<table>
-<colgroup>
-<col style="width: 17%" />
-<col style="width: 14%" />
-<col style="width: 15%" />
-<col style="width: 18%" />
-<col style="width: 34%" />
-</colgroup>
+<table class="post-table bool-table">
 <thead>
 <tr>
 <th>System</th>
@@ -297,7 +289,7 @@ member ::   EqDict a -&gt; a -&gt; [a] -&gt; Bool    -- the dictionary is passed
 <p>The two ideas meet in <em>linear constraints</em> <span class="cite" value="Spiwack22"></span>: constraints carrying a multiplicity (linear or unrestricted). A linear constraint must be consumed exactly once, like a linear argument, but the compiler passes it implicitly instead of making you thread it by hand. This recovers much of the convenience lost to linear bureaucracy—enough to encode Rust-style ownership as a Haskell <em>library</em> rather than a language feature.</p>
 <h3 id="reference-capabilities">Reference Capabilities</h3>
 <p>A <em>reference capability</em> system attaches a permission qualifier to a <em>reference</em> rather than to the object it points at. Two references to the same object can therefore carry different capabilities—in contrast to linear types, where it is the value itself that is restricted. A common vocabulary <span class="cite" value="Gordon20"></span>:</p>
-<table>
+<table class="post-table bool-table">
 <thead>
 <tr>
 <th>Qualifier</th>
@@ -376,14 +368,7 @@ val b = new Ref(0)        // Ref[Int]{b}
 par(a := 1, b := 2)       // ✓ {a} ∩ {b} = ∅   — disjoint, safe in parallel
 par(a := 1, a := 2)       // ✗ {a} ∩ {a} ≠ ∅   — overlap rejected: would race</code></pre>
 <p>The original system, <span class="math inline">\(\lambda^{*}\)</span>, is monomorphic, and a naïve polymorphic extension turns out to be unsound. <em>Polymorphic reachability types</em>, <span class="math inline">\(\lambda^{\Diamond}\)</span> <span class="cite" value="Wei24"></span>, fix this by tracking only single-step reachability and computing transitive closures on demand, with a <em>freshness</em> qualifier <span class="math inline">\(\Diamond\)</span> for values whose reachable set may still grow. In parallel, <em>Capture Types</em> for Scala (the calculus CC&lt;:□) <span class="cite" value="BoruchGruszecki21"></span> <span class="cite" value="BoruchGruszecki23"></span> track the <em>directly captured</em> variables of a value and use <em>boxing</em> to cross generic boundaries soundly; their primary application is safe scoped effects via capabilities. A complementary line by Milano <em>et al.</em> <span class="cite" value="Milano22"></span> tracks a <em>heap-domination</em> invariant: an <code>iso</code> reference dominates its whole reachable subgraph, so it can be sent to another thread atomically, with temporary violations tolerated until a transfer forces recovery.</p>
-<table>
-<colgroup>
-<col style="width: 20%" />
-<col style="width: 20%" />
-<col style="width: 20%" />
-<col style="width: 20%" />
-<col style="width: 20%" />
-</colgroup>
+<table class="post-table">
 <thead>
 <tr>
 <th>System</th>
@@ -443,12 +428,7 @@ val x = r.get           // here r is used as a reader…
 r.set(x + 1)            // …then with the full capability — fine: the two uses are sequential</code></pre>
 <h2 id="the-landscape-summarized">The Landscape, Summarized</h2>
 <p>These systems are not competing alternatives so much as complementary tools for different problems:</p>
-<table>
-<colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
-</colgroup>
+<table class="post-table">
 <thead>
 <tr>
 <th>System</th>

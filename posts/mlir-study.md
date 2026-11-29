@@ -4,7 +4,7 @@ desc: "Empirical study of MLIR optimization passes on Apple M4 Pro using native 
 date: 2026-06-02
 readTime: "~10 min"
 icons: [MLIR, LLVM]
-css: [bordered-tables.css]
+classes: [bordered-tables]
 bibtex: true
 ---
 

@@ -88,6 +88,8 @@ Substructural type systems arise by [selectively restricting](https://en.wikiped
 | Relevant   | ✓        | ✗         | ✓           | At least once          |
 | Normal     | ✓        | ✓         | ✓           | Arbitrarily            |
 
+: {.bool-table}
+
 To cite a few, linear type systems (resembling linear logic [@Girard87]) disallow both weakening and contraction, while affine systems disallow contraction but permit weakening.
 Intuitively, these combinations tell us how many times a variable can be used in the program: exactly once for linear types [@Wadler90], at most once for affine types, and so on.
 <!-- For instance, Rust [@Matsakis14] has an affine type system—affine types via default ownership and the move semantics consumes the value (the <code class="language-rust">Copy</code> trait brings exceptions to this rule)—with polymorphic regions (lifetimes) where the borrowed references introduce statically-checked aliasing. -->
@@ -336,6 +338,8 @@ A *reference capability* system attaches a permission qualifier to a *reference*
 | `writable`  | ✓    | ✓     | ✓ (assumed)       |
 | `immutable` | ✓    | ✗     | ✗ (guaranteed)    |
 | `isolated`  | ✓    | ✓     | ✗ (no aliases)    |
+
+: {.bool-table}
 
 The type system propagates capabilities transitively: reading a field through a `readable` reference yields a `readable` result, even if the field was declared `writable`. These systems power safe parallelism—if no thread holds a `writable` reference shared with another, data races are impossible [@Gordon12] [@Clebsch15]—as well as method-purity inference and deep object immutability. Capability ideas for uniqueness and borrowing go back to Haller and Odersky [@Haller10].
 

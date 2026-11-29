@@ -7,8 +7,6 @@
     <link rel="stylesheet" href="../style.css">
     <link rel="stylesheet" href="../prism.css">
     <link rel="stylesheet" href="../code.css">
-    <link rel="stylesheet" href="../posts/post.css">
-    <link rel="stylesheet" href="../posts/css/bordered-tables.css">
 
     <script src="../scripts/prism.js" defer></script>
     <script src="../scripts/prism-mlir.js" defer></script>
@@ -34,7 +32,7 @@
     <div id="root-folder" value=".."></div>
     <div id="header"></div>
 
-    <main>
+    <main class="bordered-tables">
         <h1><img src="../posts/images/IREE.png" alt="IREE logo" width="20px"/> <img src="../posts/images/MLIR.png" alt="MLIR logo" width="20px"/> <img src="../posts/images/LLVM.png" alt="LLVM logo" width="20px"/> Inside a <code>linalg.matmul</code>: A Deep Dive into IREE's Compilation Pipeline</h1>
 
 <!-- <p>
@@ -421,7 +419,7 @@ iree_codegen.store_to_buffer %unpack, %3 : tensor&lt;500x500xf32&gt; into memref
 <p>Finally, <a href="https://github.com/iree-org/iree/blob/442c605b3f85b0728389abb83ad842db38d5108e/compiler/src/iree/compiler/Codegen/Common/CombineLayoutTransformation.cpp">CombineResultLayoutTransformationPass</a> looks for layout operations (<code class="language-mlir">linalg.transpose</code>, <code class="language-mlir">tensor.collapse_shape</code>, <code class="language-mlir">tensor.pad</code>...) feeding the stored result and merges them into a single <code class="language-mlir">iree_linalg_ext.map_store</code>. Our result goes through none of those, so there is nothing to merge. The only visible effect is housekeeping: the bufferize step had doubled the <code class="language-mlir">binding.subspan</code> ops from 4 to 8, and after this pass we are back to 4, one per operand.</p>
 <h2 id="choosing-a-lowering-strategy">Choosing a Lowering Strategy</h2>
 <p>Up to now the executables contain only <em>what</em> to compute. The next pass decides <em>how</em> to lower it. <a href="https://github.com/iree-org/iree/blob/442c605b3f85b0728389abb83ad842db38d5108e/compiler/src/iree/compiler/Codegen/LLVMCPU/LLVMCPUSelectLoweringStrategy.cpp">LLVMCPUSelectLoweringStrategyPass</a> (<code class="language-shell">iree-llvmcpu-select-lowering-strategy</code>) looks at each executable and annotates it with a pipeline, plus a <code class="language-mlir">lowering_config</code> on the operations that matter. Before this pass there is no <code class="language-mlir">translation_info</code> anywhere in the executable. Afterwards the four executables are labelled like this:</p>
-<table>
+<table class="post-table">
 <thead>
 <tr>
 <th>Executable</th>

@@ -4,7 +4,7 @@ desc: "A post to manually lowering MLIR code to AArch64 executables with Arm SME
 date: 2026-06-20
 readTime: "~12 min"
 icons: [MLIR, LLVM]
-css: [bordered-tables.css]
+classes: [bordered-tables]
 bibtex: true
 ---
 
