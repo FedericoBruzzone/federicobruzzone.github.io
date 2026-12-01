@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="../prism.css">
+    <link rel="stylesheet" href="../code.css">
+
+    <script src="../scripts/prism.js" defer></script>
+    <script src="../scripts/prism-mlir.js" defer></script>
+    <script src="../scripts/toc.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-MML-AM_CHTML"></script>
+
+    <!-- Favicon -->
+    <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16x16.png">
+    <link rel="manifest" href="/favicon/site.webmanifest">
+    <meta name="msapplication-TileColor" content="#da532c">
+    <meta name="theme-color" content="#ffffff">
+
+    <!-- RSS feed -->
+    <link rel="alternate" type="application/rss+xml" title="Federico Bruzzone — Feed" href="/feed.xml">
+
+    <meta name="description" content="A very simple, picture-first post for beginners: what pipelined, superscalar and out-of-order mean in practice, and why a GEMM micro-kernel on the Apple M4 needs 16 accumulators.">
+    <title>Pipelined, Superscalar, Out-of-Order: What They Mean for One fmla</title>
+</head>
+
+<body>
+    <!-- Generated from posts/pipelined-superscalar-out-of-order-what-they-mean-for-one-fmla.md by scripts/build-posts.js. Do not edit. -->
+    <div id="root-folder" value=".."></div>
+    <div id="header"></div>
+
+    <main class="bordered-tables">
+        <h1>Pipelined, Superscalar, Out-of-Order: What They Mean for One <code>fmla</code></h1>
+
+<p>Hi Folks 👋.</p>
+<p>After a discussion with a fellow folk about GEMM micro-kernels, I decided to write this very simple post. Nothing new for hardware people, but it might help beginners see what a few words we throw around all the time mean in practice. The question that started it was:</p>
+<blockquote>
+<p><em>The M4 has 4 SIMD pipes and an <code>fmla</code> takes 4 cycles. Why does the micro-kernel need 16 accumulators? And what do "pipelined", "superscalar" and "out-of-order" mean in practice?</em></p>
+</blockquote>
+<p>Here is the answer, with one core (the Apple M4 P-core) and one instruction, <code>fmla</code>: a fused multiply-add on a 128-bit NEON register, <code>acc += a * b</code> on 4 floats at once.</p>
+<p>A core gets more work done per cycle in three ways:</p>
+<ul>
+<li>it <strong>overlaps the steps</strong> of consecutive instructions (<em>pipelined</em>);</li>
+<li>it <strong>runs several instructions side by side</strong> (<em>superscalar</em>);</li>
+<li>it <strong>does not wait in program order</strong> for an instruction that is not ready (<em>out-of-order</em>).</li>
+</ul>
+<h2 id="pipelined-a-production-line-inside-one-unit">Pipelined: a production line inside one unit</h2>
+<p>An <code>fmla</code> is not one step. The hardware multiplies, aligns, adds, and rounds, and each step takes about a cycle. Without a pipeline, the unit finishes one operation before it starts the next. With a pipeline, each step is its own piece of circuit, so a new operation enters as soon as the previous one moves on.</p>
+<figure class="figure">
+<img src="images/cpu-pipelining.svg" alt="Four operations through a four-stage unit, one at a time and pipelined" />
+<figcaption>
+Same four operations, same four steps (a simplified model). Pipelined, each still takes 4 cycles, but one finishes every cycle.
+</figcaption>
+</figure>
+<p>Two numbers come out of this, and they are different things:</p>
+<table class="post-table">
+<thead>
+<tr>
+<th></th>
+<th>What it means</th>
+<th>M4 P-core, <code>fmla</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Latency</strong></td>
+<td>cycles before the result can be used</td>
+<td>4</td>
+</tr>
+<tr>
+<td><strong>Throughput</strong></td>
+<td>new operations started per cycle, per unit</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p>Think of a washing machine and a dryer: while the first load dries, the second one is already washing.</p>
+<h2 id="superscalar-more-checkouts">Superscalar: more checkouts</h2>
+<p>A <em>superscalar</em> core has several identical units and can start several instructions in the same cycle, one per unit. One checkout serves one customer at a time, four checkouts serve four.</p>
+<figure class="figure">
+<img src="images/cpu-superscalar.svg" alt="One execution unit starts one operation per cycle; four units start four" />
+<figcaption>
+The M4 P-core has 4 units that can run <code>fmla</code>, so up to 4 start every cycle.
+</figcaption>
+</figure>
+<p>Each of those 4 units is also pipelined. So at full speed there are 4 units × 4 steps = <strong>16 <code>fmla</code> in flight</strong> at any moment.</p>
+<h2 id="out-of-order-skip-the-one-that-is-waiting">Out-of-order: skip the one that is waiting</h2>
+<p>Here is the catch. An <code>fmla</code> writes an accumulator register. If the next <code>fmla</code> adds into the <strong>same</strong> accumulator, it needs the result of the previous one, and that result is 4 cycles away. An <em>in-order</em> core would stop there, and everything behind it would stop too.</p>
+<p>An <em>out-of-order</em> core keeps a window of upcoming instructions and starts whichever ones have their inputs ready, not necessarily the next one in the program.</p>
+<figure class="figure">
+<img src="images/cpu-out-of-order.svg" alt="A dependent instruction stalls an in-order core; an out-of-order core issues the independent ones meanwhile" />
+<figcaption>
+Out-of-order hides the wait, but only with independent work to fill it: true dependences still wait.
+</figcaption>
+</figure>
+<h2 id="putting-it-together-why-16-accumulators">Putting it together: why 16 accumulators</h2>
+<p>So the units stay busy only if there are enough <strong>independent</strong> <code>fmla</code>, i.e., enough different accumulators, to fill every slot:</p>
+<p><span class="math display">\[\text{accumulators} = \text{units} \times \text{latency} = 4 \times 4 = 16\]</span></p>
+<p>This is <a href="https://en.wikipedia.org/wiki/Little%27s_law">Little's law</a>: work in flight = throughput × latency. With 8 accumulators, after 2 cycles every ready <code>fmla</code> has already started, and the units sit idle for the other 2.</p>
+<figure class="figure">
+<img src="images/cpu-sixteen-in-flight.svg" alt="Four units with four stages hold sixteen independent fmla; with eight accumulators half of the slots are empty" />
+<figcaption>
+A snapshot of the 4 <code>fmla</code> units. Each slot holds an operation on its own accumulator.
+</figcaption>
+</figure>
+<p>In code, the difference is just which register each <code>fmla</code> writes:</p>
+<pre data-language="ASM"><code class="language-aarch64">// one accumulator: each fmla waits for the previous one
+fmla   v0.4s, v8.4s,  v9.4s
+fmla   v0.4s, v10.4s, v11.4s         // needs v0 from the line above
+
+// independent accumulators: all of them can be in flight together
+fmla   v0.4s, v8.4s,  v9.4s
+fmla   v1.4s, v10.4s, v11.4s
+fmla   v2.4s, v12.4s, v13.4s
+fmla   v3.4s, v14.4s, v15.4s</code></pre>
+<h2 id="whats-next">What's next</h2>
+<p>This is the textbook picture. How close real kernels get to it, on the M4 and on other Arm cores, is what I'm measuring right now: more on that soon.</p>
+<p>If you want to dig into the numbers in the meantime, the vendors publish them. For the M4, the <a href="https://developer.apple.com/download/apple-silicon-cpu-optimization-guide/">Apple Silicon CPU Optimization Guide</a>. For Arm cores, the <em>Software Optimization Guide</em> (SWOG) of each core, e.g., <a href="https://developer.arm.com/documentation/109842/latest/">Cortex-X925</a>, <a href="https://developer.arm.com/documentation/109720/latest/">Cortex-A720</a>, <a href="https://developer.arm.com/documentation/109898/latest/">Neoverse V2</a>, and <a href="https://developer.arm.com/documentation/110079/latest/">Neoverse V3</a>. Look for the latency and the throughput of each instruction, and for the execution units it can run on: units × latency tells you how many independent accumulators you need.</p>
+<p>Keep the questions coming: you can find my contacts on the <a href="../index.html">home page</a>.</p>
+<p>-Fede</p>
+
+    </main>
+
+    <div id="footer"></div>
+    <script src="../scripts/toggle-theme.js"></script>
+    <script src="../scripts/load-header.js"></script>
+    <script src="../scripts/load-footer.js"></script>
+    <script src="../scripts/load-cits.js"></script>
+    <script src="../scripts/load-bib.js"></script>
+</body>
+
+</html>

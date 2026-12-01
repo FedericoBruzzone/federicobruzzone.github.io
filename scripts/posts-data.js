@@ -2,6 +2,16 @@
 // Do not edit by hand: edit the Markdown and rebuild.
 var POSTS_DATA = [
   {
+    "url": "posts/pipelined-superscalar-out-of-order-what-they-mean-for-one-fmla.html",
+    "title": "Pipelined, Superscalar, Out-of-Order: What They Mean for One <code>fmla</code>",
+    "desc": "A very simple, picture-first post for beginners: what pipelined, superscalar and out-of-order mean in practice, and why a GEMM micro-kernel on the Apple M4 needs 16 accumulators.",
+    "date": "2026-12-01",
+    "dateDisplay": "1 December, 2026",
+    "readTime": "~6 min",
+    "titlePrefix": "",
+    "showOnIndex": true
+  },
+  {
     "url": "posts/what-the-llvm-mlir-community-gave-me-and-what-i-want-to-give-back.html",
     "title": "What the LLVM/MLIR Community Gave Me, and What I Want to Give Back",
     "desc": "I became a co-maintainer of the MLIR Vector dialect. A few words on my journey in the LLVM/MLIR community, why I do it, a big thank you to the folks who helped me, and an invitation to anyone thinking about joining.",

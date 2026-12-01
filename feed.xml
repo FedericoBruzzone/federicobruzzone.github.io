@@ -80,6 +80,14 @@
       <description><![CDATA[Conference Ranked B on CORE &middot; Workshop paper (poster) at PNAS'26 &middot; <a href="https://ceur-ws.org/Vol-4236/">CEUR-WS.org</a>]]></description>
     </item>
     <item>
+      <title>Pipelined, Superscalar, Out-of-Order: What They Mean for One fmla</title>
+      <link>https://federicobruzzone.github.io/posts/pipelined-superscalar-out-of-order-what-they-mean-for-one-fmla.html</link>
+      <guid isPermaLink="false">tag:federicobruzzone.github.io,2026-12-01:posts/pipelined-superscalar-out-of-order-what-they-mean-for-one-fmla</guid>
+      <category>Post</category>
+      <pubDate>Tue, 01 Dec 2026 00:00:00 GMT</pubDate>
+      <description><![CDATA[A very simple, picture-first post for beginners: what pipelined, superscalar and out-of-order mean in practice, and why a GEMM micro-kernel on the Apple M4 needs 16 accumulators.]]></description>
+    </item>
+    <item>
       <title>What the LLVM/MLIR Community Gave Me, and What I Want to Give Back</title>
       <link>https://federicobruzzone.github.io/posts/what-the-llvm-mlir-community-gave-me-and-what-i-want-to-give-back.html</link>
       <guid isPermaLink="false">tag:federicobruzzone.github.io,2026-11-26:posts/what-the-llvm-mlir-community-gave-me-and-what-i-want-to-give-back</guid>

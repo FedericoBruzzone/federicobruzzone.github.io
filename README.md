@@ -178,6 +178,21 @@ Classes available in every post (in `style.css`): `.figure`, `.roofline-figure`,
 - **New reusable style:** add it to `style.css`. Rules that restyle whole elements (e.g. `table`) must be scoped under a class (e.g. `.my-style table`), enabled with `classes: [my-style]` only where needed.
 - **Updating pandoc:** change `PANDOC_VERSION` in the workflow and update pandoc locally too, so outputs stay identical.
 
+### Generated figures
+
+Some figures are drawn by a script instead of by hand, so they can be regenerated:
+
+| Figures | Script |
+|---|---|
+| `posts/images/cpu-*.svg` | `scripts/figs/gen_cpu_figs.py` |
+
+```bash
+pip install fonttools
+python3 scripts/figs/gen_cpu_figs.py
+```
+
+They use the same skin as the figures of the MLIR GEMM paper (white paper, midnight blue, orange for focus, Linux Biolinum and Inconsolata). Each SVG embeds a subset of the fonts in `scripts/figs/fonts`, so it looks the same in an `<img>` on any browser.
+
 ### Where things are
 
 | File | Role |
