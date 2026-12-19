@@ -1,9 +1,10 @@
 (function () {
-  var sorted = POSTS_DATA.filter(function (p) {
-    return p.showOnIndex !== false;
-  }).sort(function (a, b) { return b.date.localeCompare(a.date); });
   var container = document.getElementById("posts-list-container");
   if (!container) return;
+  var data = window[container.getAttribute("data-source") || "POSTS_DATA"];
+  var sorted = data.filter(function (p) {
+    return p.showOnIndex !== false;
+  }).sort(function (a, b) { return b.date.localeCompare(a.date); });
 
   var html = "";
   for (var i = 0; i < sorted.length; i++) {

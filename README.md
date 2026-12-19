@@ -28,7 +28,9 @@ Posts are written in Markdown. Every `posts/**/*.md` is the source of a post, an
 - `scripts/posts-data.js`, the list of posts read by the index, the Posts page, and the feed;
 - `feed.xml`, through `scripts/gen-feed.js`.
 
-**Do not edit generated files by hand** (`posts/**/*.html`, `scripts/posts-data.js`, `feed.xml`).
+Proposals work the same way: every `proposals/**/*.md` becomes `proposals/name.html` and an entry of `scripts/proposals-data.js`, which the Proposals page lists. They are not in the feed.
+
+**Do not edit generated files by hand** (`posts/**/*.html`, `proposals/**/*.html`, `scripts/posts-data.js`, `scripts/proposals-data.js`, `feed.xml`).
 The next build overwrites them. Each generated page starts with a comment saying so.
 
 ### Front matter
@@ -198,7 +200,8 @@ They use the same skin as the figures of the MLIR GEMM paper (white paper, midni
 | File | Role |
 |---|---|
 | `posts/**/*.md` | post sources |
-| `scripts/build-posts.js` | build: Markdown to HTML, and `posts-data.js` |
+| `proposals/**/*.md` | proposal sources, same format as posts, listed in `proposals.html` |
+| `scripts/build-posts.js` | build: Markdown to HTML, `posts-data.js` and `proposals-data.js` |
 | `scripts/pandoc/post.html` | page template (head, header, footer, scripts) |
 | `scripts/pandoc/post.lua` | pandoc filter: Prism code markup, citations, dates, read time, icons |
 | `scripts/pandoc/meta.json` | template that extracts the metadata for `posts-data.js` |

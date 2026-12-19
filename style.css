@@ -21,7 +21,6 @@
     --dissemination-bg    : rgb(252, 228, 236);
     --education-bg        : rgb(255, 248, 225);
     --teaching-bg         : rgb(241, 248, 233);
-    --proposal-bg         : rgb(237, 232, 248);
 
     --code-text-color        : rgb(0   , 0   , 0   );
     --code-function-color    : rgb(220 , 70  , 100 );
@@ -55,7 +54,6 @@ body.dark-mode {
     --dissemination-bg    : rgb(72 , 48 , 56 );
     --education-bg        : rgb(84 , 73 , 43 );
     --teaching-bg         : rgb(56 , 66 , 43 );
-    --proposal-bg         : rgb(65 , 48 , 78 );
 
     --code-text-color        : rgb(255 , 255 , 255 );
     --code-function-color    : rgb(220 , 100 , 100 ); 
@@ -564,10 +562,6 @@ tr:nth-child(even) {
 
 .teaching-theme {
     background-color: var(--teaching-bg);
-}
-
-.research-proposal-theme {
-    background-color: var(--proposal-bg);
 }
 
 .collapsible {

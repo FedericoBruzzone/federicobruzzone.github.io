@@ -10,6 +10,7 @@ on:
     branches: [main]
     paths:
       - 'posts/**/*.md'
+      - 'proposals/**/*.md'
       - 'scripts/pandoc/**'
       - 'scripts/build-posts.js'
       - 'scripts/research-data.js'
@@ -51,7 +52,7 @@ jobs:
 
       - name: Commit generated files if changed
         run: |
-          git add -A posts scripts/posts-data.js feed.xml
+          git add -A posts proposals scripts/posts-data.js scripts/proposals-data.js feed.xml
           if git diff --cached --quiet; then
             echo "Nothing changed; nothing to commit."
             exit 0
