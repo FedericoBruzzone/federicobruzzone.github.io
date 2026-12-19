@@ -9,20 +9,20 @@
     SpringerLink: "badge-green"
   };
 
-  renderContainer("publications-container", renderPubOrPreprint, D.publications, "publication");
-  renderContainer("preprints-container", renderPubOrPreprint, D.preprints, "preprint");
-  renderListContainer("research-activities-container", D.researchActivities, "research-activity-theme");
-  renderListContainer("dissemination-container", D.disseminationActivities, "dissemination-theme");
+  renderContainer("publications-container", renderPubOrPreprint, D.publications);
+  renderContainer("preprints-container", renderPubOrPreprint, D.preprints);
+  renderListContainer("research-activities-container", D.researchActivities);
+  renderListContainer("dissemination-container", D.disseminationActivities);
   renderTeaching(D.teaching);
-  renderListContainer("education-container", D.education, "education-theme");
+  renderListContainer("education-container", D.education);
 
-  function renderListContainer(id, items, themeClass) {
+  function renderListContainer(id, items) {
     var el = document.getElementById(id);
     if (!el) return;
-    el.innerHTML = renderListCard(items, themeClass, renderListItem);
+    el.innerHTML = renderListCard(items, renderListItem);
   }
 
-  function renderListCard(items, themeClass, itemFn) {
+  function renderListCard(items, itemFn) {
     var html = "";
     for (var i = 0; i < (items || []).length; i++) {
       if (items[i].hidden) continue;
@@ -30,7 +30,7 @@
     }
     if (!html) return "";
     return (
-      '<article class="post-block ' + themeClass + '" style="margin-bottom: 1rem;">\n' +
+      '<article class="post-block" style="margin-bottom: 1rem;">\n' +
       '  <div class="post-inner">\n' +
       '    <ul class="oss-list">\n' +
       html +
@@ -57,13 +57,13 @@
     );
   }
 
-  function renderContainer(id, renderFn, items, extra) {
+  function renderContainer(id, renderFn, items) {
     var el = document.getElementById(id);
     if (!el || !items || !items.length) return;
     var html = "";
     for (var i = 0; i < items.length; i++) {
       if (items[i].hidden) continue;
-      html += renderFn(items[i], extra);
+      html += renderFn(items[i]);
     }
     el.innerHTML = html;
   }
@@ -72,9 +72,7 @@
     return s.replace(/`([^`]+)`/g, '<code>$1</code>');
   }
 
-  function renderPubOrPreprint(item, type) {
-    var themeClass = type === "publication" ? "pub-post-theme" : "preprint-post-theme";
-
+  function renderPubOrPreprint(item) {
     var linksHtml = "";
     if (item.links && item.links.length) {
       var parts = [];
@@ -89,9 +87,7 @@
     }
 
     var html =
-      '<article class="post-block ' +
-      themeClass +
-      '" style="margin-bottom: 1rem;">\n' +
+      '<article class="post-block" style="margin-bottom: 1rem;">\n' +
       '  <div class="post-inner">\n' +
       '    <div class="post-title">\n' +
       '      <a href="' +
@@ -131,17 +127,17 @@
 
     if (data.thesisSupervision && data.thesisSupervision.length) {
       html += '<h2 style="margin-top:0;">Thesis Supervision</h2>';
-      html += renderListCard(data.thesisSupervision, "teaching-theme", renderThesisItem);
+      html += renderListCard(data.thesisSupervision, renderThesisItem);
     }
 
     if (data.graduateCourses && data.graduateCourses.length) {
       html += '<h2>Graduate Courses</h2>';
-      html += renderListCard(data.graduateCourses, "teaching-theme", renderListItem);
+      html += renderListCard(data.graduateCourses, renderListItem);
     }
 
     if (data.additionalActivities && data.additionalActivities.length) {
       html += '<h2>Additional Activities</h2>';
-      html += renderListCard(data.additionalActivities, "teaching-theme", renderListItem);
+      html += renderListCard(data.additionalActivities, renderListItem);
     }
 
     el.innerHTML = html;
