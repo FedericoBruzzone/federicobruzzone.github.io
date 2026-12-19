@@ -186,6 +186,12 @@ var RESEARCH_DATA = {
 
   disseminationActivities: [
     {
+      title: "No Kernel Fits All: Competitive SIMD GEMM with MLIR",
+      url: "/presentations/no-kernel-fits-all.pdf",
+      desc: "Computer Science Department Christmas Party, University of Milan.",
+      date: "2026/12/17"
+    },
+    {
       title: "A Multi-Dimensional, Per-Pass Empirical Study of the LLVM Optimization Pipeline",
       url: "/presentations/llvm-dev-mtg-2026-poster.pdf",
       desc: "Poster at the 2026 US LLVM Developers' Meeting, Santa Clara.",
