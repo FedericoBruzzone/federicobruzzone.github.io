@@ -1,37 +1,46 @@
 # My Personal Website
 
+## How the site is built
+
+Everything is rendered by one build, `node build/build.js`, into `_site/`.
+The browser only runs the theme toggle and the mobile menu (`static/js/site.js`), Prism for syntax highlighting, and MathJax on the pages with math.
+
+| What | Where it comes from |
+|---|---|
+| Posts and proposals | `posts/**/*.md`, `proposals/**/*.md`, through pandoc (`build/markdown.js`) |
+| Index, Research, Open Source | `data/research.js` (publications, talks, contributions, ...) and the post list (`build/pages/`) |
+| Posts and Proposals lists | the front matter of the Markdown files (`build/pages/posts.js`) |
+| Header, footer, `<head>` | `build/layout.js`, shared by every page |
+| `feed.xml` | posts, publications, and preprints (`build/feed.js`) |
+| CSS, images, PDFs, icons, `js/` | `static/`, copied as is |
+
+`_site/` is in `.gitignore`. CI builds it on every push to `main` and deploys it.
+
 ## Working locally
 
-Install [pandoc](https://pandoc.org) once, the same version CI uses (3.10.2):
+Install [pandoc](https://pandoc.org) once, the same version CI uses (3.10.2), and Node 22 or newer:
 ```bash
-brew install pandoc
+brew install pandoc node
 brew pin pandoc   # keeps `brew upgrade` from changing the version
 ```
 A different pandoc version still works, but its local output may differ slightly from what CI deploys.
 
 Start the http server in a separate terminal and leave it running:
 ```bash
-python3 -m http.server
+python3 -m http.server -d _site
 ```
 
 After each change, rebuild and reload the page (e.g. `http://localhost:8000/posts/my-post.html`):
 ```bash
-node scripts/build-posts.js && node scripts/gen-feed.js
+node build/build.js
 ```
-The build regenerates every post and takes about 2 seconds. `gen-feed.js` is only needed to see the updated feed. For previewing posts, `build-posts.js` is enough.
+The build starts from an empty `_site/` every time and takes about 2 seconds.
 
 ## Posts
 
-Posts are written in Markdown. Every `posts/**/*.md` is the source of a post, and the build generates:
+Posts are written in Markdown. Every `posts/**/*.md` becomes `posts/name.html` in the site, with the same name (so the file name is the post URL), and is listed in the index, the Posts page, and the feed.
 
-- `posts/name.html`, next to the `.md` and with the same name (so the file name is the post URL);
-- `scripts/posts-data.js`, the list of posts read by the index, the Posts page, and the feed;
-- `feed.xml`, through `scripts/gen-feed.js`.
-
-Proposals work the same way: every `proposals/**/*.md` becomes `proposals/name.html` and an entry of `scripts/proposals-data.js`, which the Proposals page lists. They are not in the feed.
-
-Generated files (`posts/**/*.html`, `proposals/**/*.html`, `scripts/posts-data.js`, `scripts/proposals-data.js`, `feed.xml`) are in `.gitignore`.
-They exist only on disk for local previews, and CI builds them again on every deploy. Do not edit them by hand, the next build overwrites them.
+Proposals work the same way: every `proposals/**/*.md` becomes `proposals/name.html` and is listed in the index and the Proposals page. They are not in the feed.
 
 ### Front matter
 
@@ -98,7 +107,7 @@ Inline: `linalg.matmul`{.mlir} or `plain`.
 ```markdown
 As shown in [@Wadler90] and [@Walker05].
 ```
-- Keys must exist in the `bibliography` object in `scripts/load-cits.js` (add new entries there).
+- Keys must exist in `data/bibliography.js` (add new entries there). An unknown key stops the build.
 - Citations are numbered in order of appearance, and the "Bibliography" section is added at the end automatically.
 - A bare `@name` (e.g. a GitHub handle) stays plain text.
 
@@ -115,7 +124,7 @@ A sentence.[^1]
 :::
 ```
 
-**Images and links.** Paths are relative to the `.md` file. Images live in `posts/images/`.
+**Images and links.** Paths are relative to the `.md` file. Images live in `posts/images/`. Every non-Markdown file under `posts/` and `proposals/` is copied to the site as is.
 ```markdown
 ![Alt text](images/roofline.png){width="600px"}
 [another post](see-you-at-the-2026-us-llvm-developers-meeting.html)
@@ -141,7 +150,7 @@ A sentence.[^1]
 
 </details>
 ~~~~
-Classes available in every post (in `style.css`): `.figure`, `.roofline-figure`, `.paper-figure` (figures with captions), `.finding-box` (highlighted box), `.table-scroll` (horizontal scroll for wide tables).
+Classes available in every post (in `static/style.css`): `.figure`, `.roofline-figure`, `.paper-figure` (figures with captions), `.finding-box` (highlighted box), `.table-scroll` (horizontal scroll for wide tables).
 
 **Tables.** Use Markdown pipe tables. Every table gets the site table style (`.post-table`) automatically, and column widths are left to the browser. Extra classes go on a line after the table:
 ```markdown
@@ -161,22 +170,27 @@ Classes available in every post (in `style.css`): `.figure`, `.roofline-figure`,
 
 **New post**
 1. Create `posts/my-new-post.md` with the front matter.
-2. Optional, to preview: `node scripts/build-posts.js && node scripts/gen-feed.js`, then `python3 -m http.server` and open `http://localhost:8000/posts/my-new-post.html`.
-3. Commit and push the `.md`. The generated files are ignored by git.
+2. Optional, to preview: `node build/build.js` and open `http://localhost:8000/posts/my-new-post.html`.
+3. Commit and push the `.md`.
 
 **GitHub Action** (`.github/workflows/deploy.yml`)
 - Runs on every push to `main`. It can also be started by hand (`workflow_dispatch`).
-- Installs pandoc 3.10.2, runs `build-posts.js` and `gen-feed.js`, and deploys the whole tree to GitHub Pages (Settings, Pages, Source: GitHub Actions). It never commits.
+- Installs pandoc 3.10.2, runs `build/build.js`, and deploys `_site/` to GitHub Pages (Settings, Pages, Source: GitHub Actions). It never commits.
 - If the build fails, nothing is deployed and the previous version stays online.
 
 **Things to keep in mind**
 - Building locally with the same pandoc version gives the same output CI deploys.
-- **Editing a post:** change the `.md` and push. Never touch the HTML.
-- **Renaming or deleting a post:** CI builds from a clean checkout, so the old page disappears from the site. Locally the old `.html` stays on disk until you delete it. Renaming changes the URL and breaks external links.
+- **Renaming or deleting a post:** the old page disappears from the site at the next build. Renaming changes the URL and breaks external links.
 - **Drafts:** use `showOnIndex: false`. The post is still reachable by URL and listed in the feed.
 - **New icon:** add `posts/images/Name.png` and use `icons: [Name]`.
-- **New reusable style:** add it to `style.css`. Rules that restyle whole elements (e.g. `table`) must be scoped under a class (e.g. `.my-style table`), enabled with `classes: [my-style]` only where needed.
+- **New reusable style:** add it to `static/style.css`. Rules that restyle whole elements (e.g. `table`) must be scoped under a class (e.g. `.my-style table`), enabled with `classes: [my-style]` only where needed.
 - **Updating pandoc:** change `PANDOC_VERSION` in the workflow and update pandoc locally too, so outputs stay identical.
+
+## Other pages
+
+- **Publications, preprints, talks, teaching, open source contributions:** edit `data/research.js` and rebuild. Publications and preprints also go in the feed.
+- **Intro and contacts on the index:** `build/pages/index.js`.
+- **Header links and footer icons:** `build/layout.js`.
 
 ### Generated figures
 
@@ -184,25 +198,30 @@ Some figures are drawn by a script instead of by hand, so they can be regenerate
 
 | Figures | Script |
 |---|---|
-| `posts/images/cpu-*.svg` | `scripts/figs/gen_cpu_figs.py` |
+| `posts/images/cpu-*.svg` | `build/figs/gen_cpu_figs.py` |
 
 ```bash
 pip install fonttools
-python3 scripts/figs/gen_cpu_figs.py
+python3 build/figs/gen_cpu_figs.py
 ```
 
-They use the same skin as the figures of the MLIR GEMM paper (white paper, midnight blue, orange for focus, Linux Biolinum and Inconsolata). Each SVG embeds a subset of the fonts in `scripts/figs/fonts`, so it looks the same in an `<img>` on any browser.
+They use the same skin as the figures of the MLIR GEMM paper (white paper, midnight blue, orange for focus, Linux Biolinum and Inconsolata). Each SVG embeds a subset of the fonts in `build/figs/fonts`, so it looks the same in an `<img>` on any browser.
 
-### Where things are
+## Where things are
 
-| File | Role |
+| Path | Role |
 |---|---|
-| `posts/**/*.md` | post sources |
-| `proposals/**/*.md` | proposal sources, same format as posts, listed in `proposals.html` |
-| `scripts/build-posts.js` | build: Markdown to HTML, `posts-data.js` and `proposals-data.js` |
-| `scripts/pandoc/post.html` | page template (head, header, footer, scripts) |
-| `scripts/pandoc/post.lua` | pandoc filter: Prism code markup, citations, dates, read time, icons |
-| `scripts/pandoc/meta.json` | template that extracts the metadata for `posts-data.js` |
-| `style.css` | site styles, post styles included |
-| `scripts/gen-feed.js` | RSS feed |
-| `.nojekyll` | keeps GitHub Pages from running the `.md` files through Jekyll |
+| `posts/`, `proposals/` | Markdown sources, with their images and code |
+| `data/research.js` | publications, preprints, talks, teaching, education, open source |
+| `data/bibliography.js` | entries cited from posts as `[@Key]` |
+| `static/` | files copied to the site as is: CSS, images, PDFs, icons, favicon, CV |
+| `static/js/` | the only scripts that run in the browser: `site.js` and Prism |
+| `build/build.js` | entry point: copies `static/`, builds every page and the feed into `_site/` |
+| `build/layout.js` | `<head>`, header, and footer of every page |
+| `build/markdown.js` | Markdown pages: pandoc, citations, "Cite this page", table of contents |
+| `build/pandoc/` | pandoc filter (`post.lua`: code markup, citation placeholders, dates, read time, icons) and templates |
+| `build/pages/` | index, research, open source, and the posts and proposals lists |
+| `build/cards.js` | the list cards shared by the index and the Open Source page |
+| `build/html.js` | HTML helpers and the table of contents |
+| `build/feed.js` | RSS feed |
+| `_OLD/` | archive, not deployed |

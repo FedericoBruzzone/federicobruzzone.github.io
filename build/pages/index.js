@@ -1,42 +1,63 @@
-<!DOCTYPE html>
-<html lang="en">
+// index.html
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="prism.css">
-    <link rel="stylesheet" href="code.css">
+const { contactIcons } = require('../layout');
+const { pageButton, renderListItem, renderGroupCard } = require('../cards');
+const { llvmCommunityCard } = require('./opensource');
 
-    <!-- Favicon -->
-    <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16x16.png">
-    <link rel="manifest" href="/favicon/site.webmanifest">
-    <meta name="msapplication-TileColor" content="#da532c">
-    <meta name="theme-color" content="#ffffff">
+const VISIBLE = 5;
 
-    <!-- RSS feed -->
-    <link rel="alternate" type="application/rss+xml" title="Federico Bruzzone — Feed" href="/feed.xml">
+function slashDate(d) {
+    return d.replace(/-/g, '/');
+}
 
-    <title>Federico Bruzzone</title>
-</head>
+function fromPages(pages) {
+    return pages.filter((p) => p.showOnIndex).map((p) => ({
+        titleHtml: (p.titlePrefix ? p.titlePrefix + ' ' : '') + p.title,
+        url: p.url,
+        date: slashDate(p.date),
+    }));
+}
 
-<body>
-    <div id="root-folder" value="."></div>
-    <div id="header"></div>
+function fromPapers(items) {
+    return items.map((it) => ({ title: it.title, url: it.url, desc: (it.venue || '').replace(/<[^>]+>/g, ''), date: it.date }));
+}
 
-    <main>
-        <h1 style="text-align: center;">
+function fromTalks(items) {
+    return items.map((it) => ({ title: it.title, url: it.url, desc: it.desc.replace(/\.$/, ''), date: it.date }));
+}
+
+function cards({ research, posts, proposals }) {
+    const preprints =
+        '    <hr style="width: 100%; border: 0; border-top: 1px solid rgba(128, 128, 128, 0.35); margin: 0.6rem 0;">\n' +
+        '    <div class="post-title">Preprints</div>\n' +
+        '    <ul class="oss-list">\n' +
+        fromPapers(research.preprints).map(renderListItem).join('') +
+        '    </ul>\n';
+    return [
+        { title: 'Latest Posts', href: '/post.html', page: 'Posts', theme: 'teaching-theme', items: fromPages(posts) },
+        { title: 'Scientific Publications', href: '/research.html#scientific-publications', page: 'Research', theme: 'pub-post-theme', items: fromPapers(research.publications), outro: preprints, visible: Infinity },
+        { title: 'Presentations', href: '/research.html#presentations', page: 'Research', theme: 'dissemination-theme', items: fromTalks(research.disseminationActivities) },
+        { title: 'Project Proposals', href: '/proposals.html', page: 'Proposals', theme: 'education-theme', items: fromPages(proposals) },
+    ].map((c) => renderGroupCard(
+        c.title + ' ' + pageButton(c.href, 'More on the ' + c.page + ' page'),
+        c.items, '', c.visible || VISIBLE, c.outro, c.theme)
+    ).join('');
+}
+
+function indexPage(ctx) {
+    return {
+        path: 'index.html',
+        title: 'Federico Bruzzone',
+        main: `        <h1 style="text-align: center;">
 
         </h1>
 
         <div class="about-card">
-                <img src="images/me_square.jpg" alt="Federico Bruzzone" class="profile-photo">
+                <img src="/images/me_square.jpg" alt="Federico Bruzzone" class="profile-photo">
                 <div class="about-intro">
                     <p>
                     <!-- Welcome to my website. -->
-                    <img id="theme-icon" width=16px height=16px src="icons/spark.svg"/>
+                    <img width=16px height=16px src="/icons/spark.svg"/>
                     <!-- Old version:
                         Hi folks!
                         I'm Federico Bruzzone.
@@ -60,7 +81,9 @@
                         <a href="#contact-info" onclick="document.getElementById('contact-info').toggleAttribute('hidden'); return false;">Press me for contact info</a>.
                     </p>
 
-            <div id="social-links"></div>
+            <div id="social-links"><div class="footer-contacts" style="margin-top:0; margin-bottom:0;">
+${contactIcons()}
+            </div></div>
 
             <div id="contact-info" hidden>
             <div class="contacts-grid">
@@ -124,28 +147,9 @@
             </div>
         </div>
 
+${llvmCommunityCard(ctx.research)}
+${cards(ctx)}`,
+    };
+}
 
-        <div id="index-oss-container"></div>
-
-        <div id="index-cards-container"></div>
-
-    </main>
-
-    <div id="footer"></div>
-    <script src="scripts/toggle-theme.js"></script>
-    <script src="scripts/load-header.js"></script>
-    <script src="scripts/load-footer.js"></script>
-    <script src="scripts/load-cits.js"></script>
-    <script src="scripts/load-bib.js"></script>
-    <script src="scripts/posts-data.js"></script>
-    <script src="scripts/proposals-data.js"></script>
-    <script src="scripts/research-data.js"></script>
-    <script src="scripts/group-card.js"></script>
-    <script src="scripts/load-opensource-page.js"></script>
-    <script src="scripts/load-index.js"></script>
-    <script src="scripts/prism.js" defer></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-MML-AM_CHTML"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.11.2/p5.js"></script>
-</body>
-
-</html>
+module.exports = { indexPage };

@@ -1,8 +1,6 @@
 name: Build and deploy
 
-# Builds posts/**/*.md and proposals/**/*.md into HTML, regenerates
-# scripts/posts-data.js, scripts/proposals-data.js and feed.xml, and deploys
-# the site to GitHub Pages. The generated files are not tracked in git.
+# Builds the site into _site/ with build/build.js and deploys it to GitHub Pages.
 
 on:
   push:
@@ -30,24 +28,21 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Install pandoc
         run: |
           wget -q "https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/pandoc-${PANDOC_VERSION}-1-amd64.deb"
           sudo dpkg -i "pandoc-${PANDOC_VERSION}-1-amd64.deb"
 
-      - name: Build posts
-        run: node scripts/build-posts.js
-
-      - name: Generate feed.xml
-        run: node scripts/gen-feed.js
+      - name: Build
+        run: node build/build.js
 
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
 
   deploy:
     needs: build

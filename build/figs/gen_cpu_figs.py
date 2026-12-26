@@ -2,11 +2,11 @@
 """Figures of the post on pipelined, superscalar and out-of-order cores.
 
 Writes posts/images/cpu-*.svg. Each SVG embeds a subset of the fonts in
-scripts/figs/fonts (Linux Biolinum, Inconsolata), so it renders the same in an
+build/figs/fonts (Linux Biolinum, Inconsolata), so it renders the same in an
 <img> on any browser. Needs fontTools:
 
     pip install fonttools
-    python3 scripts/figs/gen_cpu_figs.py
+    python3 build/figs/gen_cpu_figs.py
 """
 import base64
 import io

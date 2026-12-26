@@ -152,7 +152,7 @@ This limitation becomes particularly evident when reasoning about mutation. If m
 
 This distinction explains why uniqueness behaves asymmetrically with respect to unrestricted values. While it is not possible to derive uniqueness from an unrestricted value—since duplication may already have occurred—it is always safe to forget uniqueness information once it has been established. In this sense, uniqueness types can be seen as a *strengthening of ownership information*, rather than a restriction on usage.
 This makes uniqueness particularly well-suited for modeling destructive updates in functional languages, where referential transparency must be preserved despite the presence of in-place mutation.
-Please refer to *Linearity and Uniqueness: An Entente Cordiale* `<cite class="cite" value="Marshall22">`{=html}`</cite>`{=html} for a more in-depth discussion on the topic, as well as how the uniqueness is enforced.
+Please refer to *Linearity and Uniqueness: An Entente Cordiale* [@Marshall22] for a more in-depth discussion on the topic, as well as how the uniqueness is enforced.
 
 Granule [@Marshall24] turns this into surface syntax. A value of type `*a` is *uniquely owned*—the type system guarantees no other reference exists, which is exactly what licenses updating it in place—and the asymmetry above appears as an operation with no inverse:
 

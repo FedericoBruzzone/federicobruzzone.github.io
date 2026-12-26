@@ -184,8 +184,8 @@ I hope to have a blog post about this semantic model soon.
 :::
 ::::
 
-The current implementation of the Rust compiler is not capable of specializing generic functions `<cite class="cite" value="RustSpecialization">`{=html}`</cite>`{=html} (Bruzzone and Cazzola tried to address this issue in the `<cite class="cite" value="Bruzzone26d-preprint">`{=html}`</cite>`{=html} [\[preprint\]](../../publications/Bruzzone26d-preprint/Bruzzone26d-preprint.pdf)).
-To date, the specialization feature remains confined to the nightly channel, as stabilization attempts have stalled due to potential soundness issues and implementation complexities `<cite class="cite" value="ShippingSpecialization">`{=html}`</cite>`{=html}.
+The current implementation of the Rust compiler is not capable of specializing generic functions [@RustSpecialization] (Bruzzone and Cazzola tried to address this issue in the [@Bruzzone26d-preprint] [\[preprint\]](../../publications/Bruzzone26d-preprint/Bruzzone26d-preprint.pdf)).
+To date, the specialization feature remains confined to the nightly channel, as stabilization attempts have stalled due to potential soundness issues and implementation complexities [@ShippingSpecialization].
 Consider the following invalid code:
 
 ```{.rust .line-numbers data-line="3-3" data-language="Rust"}
@@ -383,7 +383,7 @@ type DoublyLinkedList {
 
 The list owns all its nodes outright: no cycles, no shared ownership, no reference counting.
 The trade-off is that indices are plain integers: the compiler cannot verify that an index actually points to a valid, live node, so a stale index is a logic error rather than a type error.
-This is a well-known pattern in systems programming (arenas, slot maps, generational indices), and Racordon `<cite class="cite" value="Racordon25">`{=html}`</cite>`{=html} has explored the ownership implications in the paper *"Who Owns the Contents of a Doubly-Linked List?"* (I was a spectator of the talk at the \<programming\>'25 conference in Prague).
+This is a well-known pattern in systems programming (arenas, slot maps, generational indices), and Racordon [@Racordon25] has explored the ownership implications in the paper *"Who Owns the Contents of a Doubly-Linked List?"* (I was a spectator of the talk at the \<programming\>'25 conference in Prague).
 
 :::: {style="display: flex; justify-content: center;"}
 ::: alert-box
@@ -391,7 +391,7 @@ This **asymmetry** is worth examining.
 <!-- For Eter, I'm exploring a symmetric design, where "modifiers" are always the same for parameter passing conventions and binding semantics. -->
 I'm exploring a symmetric design, where "modifiers" are always the same for parameter passing conventions and binding semantics.
 To give you an idea of what I mean, I'd like every variable to exist within its own **regime**. The regime determines *ownership*, *mutability*, and *storage behavior*, and implies *stability*, *internal coherence*, and *governance*.
-Something like a substructural type system, where substructural rules are extended with new kinds of rules (see `<cite class="cite" value="Marshall22">`{=html}`</cite>`{=html} `<cite class="cite" value="Marshall24">`{=html}`</cite>`{=html} and the [Clean](https://clean.cs.ru.nl/Publications) language) and the compiler is responsible for enforcing a subset of the rules for a given regime.
+Something like a substructural type system, where substructural rules are extended with new kinds of rules (see [@Marshall22] [@Marshall24] and the [Clean](https://clean.cs.ru.nl/Publications) language) and the compiler is responsible for enforcing a subset of the rules for a given regime.
 I hope to have a blog post about this semantic model soon.
 :::
 ::::

@@ -1,6 +1,6 @@
--- Pandoc filter for the posts: emits the markup that Prism, load-cits.js and
--- load-bib.js expect, and derives the metadata used by the page template and
--- by scripts/build-posts.js (via scripts/pandoc/meta.json).
+-- Pandoc filter for posts and proposals: emits the markup that Prism and
+-- build/markdown.js expect, and derives the metadata that build/markdown.js
+-- reads through meta.json and body.html.
 
 local WORDS_PER_MINUTE = 200
 
@@ -67,7 +67,7 @@ function Table(el)
   return el
 end
 
--- [@Key] becomes a numbered reference resolved by load-cits.js. A bare @name
+-- [@Key] becomes a placeholder that build/markdown.js numbers and links. A bare @name
 -- (e.g. a GitHub handle) is left as plain text.
 function Cite(el)
   local out = {}

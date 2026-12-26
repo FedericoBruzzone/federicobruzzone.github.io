@@ -1,4 +1,4 @@
-var RESEARCH_DATA = {
+module.exports = {
   publications: [
     {
       title: "Statically Verifying Well-Definedness of Separately Compiled Attribute Grammars",
@@ -1005,7 +1005,3 @@ var RESEARCH_DATA = {
     }
   ]
 };
-
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = RESEARCH_DATA;
-}
