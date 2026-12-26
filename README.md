@@ -7,7 +7,7 @@ Install [pandoc](https://pandoc.org) once, the same version CI uses (3.10.2):
 brew install pandoc
 brew pin pandoc   # keeps `brew upgrade` from changing the version
 ```
-A different pandoc version still works, but its output may differ slightly from CI, so the Action makes an extra commit to align the generated files.
+A different pandoc version still works, but its local output may differ slightly from what CI deploys.
 
 Start the http server in a separate terminal and leave it running:
 ```bash
@@ -30,8 +30,8 @@ Posts are written in Markdown. Every `posts/**/*.md` is the source of a post, an
 
 Proposals work the same way: every `proposals/**/*.md` becomes `proposals/name.html` and an entry of `scripts/proposals-data.js`, which the Proposals page lists. They are not in the feed.
 
-**Do not edit generated files by hand** (`posts/**/*.html`, `proposals/**/*.html`, `scripts/posts-data.js`, `scripts/proposals-data.js`, `feed.xml`).
-The next build overwrites them. Each generated page starts with a comment saying so.
+Generated files (`posts/**/*.html`, `proposals/**/*.html`, `scripts/posts-data.js`, `scripts/proposals-data.js`, `feed.xml`) are in `.gitignore`.
+They exist only on disk for local previews, and CI builds them again on every deploy. Do not edit them by hand, the next build overwrites them.
 
 ### Front matter
 
@@ -162,19 +162,17 @@ Classes available in every post (in `style.css`): `.figure`, `.roofline-figure`,
 **New post**
 1. Create `posts/my-new-post.md` with the front matter.
 2. Optional, to preview: `node scripts/build-posts.js && node scripts/gen-feed.js`, then `python3 -m http.server` and open `http://localhost:8000/posts/my-new-post.html`.
-3. Commit and push. Including the generated files is optional, the `.md` alone is enough.
+3. Commit and push the `.md`. The generated files are ignored by git.
 
-**GitHub Action** (`.github/workflows/feed.yml`)
-- Runs on every push to `main` that touches `posts/**/*.md`, `scripts/pandoc/**`, `scripts/build-posts.js`, `scripts/research-data.js`, `scripts/gen-feed.js`, or the workflow itself. It can also be started by hand (`workflow_dispatch`).
-- Installs pandoc 3.10.2, runs `build-posts.js` and `gen-feed.js`, and commits `chore: build posts and regenerate feed.xml` if anything changed.
-- Generated files are not in the trigger paths, so its own commit does not retrigger it.
-- That push then triggers the usual GitHub Pages deploy.
+**GitHub Action** (`.github/workflows/deploy.yml`)
+- Runs on every push to `main`. It can also be started by hand (`workflow_dispatch`).
+- Installs pandoc 3.10.2, runs `build-posts.js` and `gen-feed.js`, and deploys the whole tree to GitHub Pages (Settings, Pages, Source: GitHub Actions). It never commits.
+- If the build fails, nothing is deployed and the previous version stays online.
 
 **Things to keep in mind**
-- If you push only the `.md`, the Action adds a commit on top of yours. Run `git pull` before working again.
-- Building locally with the same pandoc version gives identical output, so the Action has nothing to commit.
+- Building locally with the same pandoc version gives the same output CI deploys.
 - **Editing a post:** change the `.md` and push. Never touch the HTML.
-- **Renaming or deleting a post:** the build does not delete orphan HTML files. Remove the old `.html` by hand too. Renaming changes the URL and breaks external links.
+- **Renaming or deleting a post:** CI builds from a clean checkout, so the old page disappears from the site. Locally the old `.html` stays on disk until you delete it. Renaming changes the URL and breaks external links.
 - **Drafts:** use `showOnIndex: false`. The post is still reachable by URL and listed in the feed.
 - **New icon:** add `posts/images/Name.png` and use `icons: [Name]`.
 - **New reusable style:** add it to `style.css`. Rules that restyle whole elements (e.g. `table`) must be scoped under a class (e.g. `.my-style table`), enabled with `classes: [my-style]` only where needed.
