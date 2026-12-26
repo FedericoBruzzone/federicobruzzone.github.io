@@ -1,2 +1,5 @@
 # Built by build/build.js.
 /_site/
+
+# The global gitignore ignores /build*, but here build/ is source.
+!/build/
