@@ -124,7 +124,7 @@ A sentence.[^1]
 :::
 ```
 
-**Images and links.** Paths are relative to the `.md` file. Images live in `posts/images/`. Every non-Markdown file under `posts/` and `proposals/` is copied to the site as is.
+**Images and links.** Paths are relative to the `.md` file. Images live in `posts/images/`. Every other file under `posts/` and `proposals/` is copied to the site as is, except `.py` scripts and `.ttf` fonts.
 ```markdown
 ![Alt text](images/roofline.png){width="600px"}
 [another post](see-you-at-the-2026-us-llvm-developers-meeting.html)
@@ -198,14 +198,15 @@ Some figures are drawn by a script instead of by hand, so they can be regenerate
 
 | Figures | Script |
 |---|---|
-| `posts/images/cpu-*.svg` | `build/figs/gen_cpu_figs.py` |
+| `posts/images/cpu-*.svg` | `posts/images/gen_cpu_figs.py` |
 
 ```bash
 pip install fonttools
-python3 build/figs/gen_cpu_figs.py
+python3 posts/images/gen_cpu_figs.py
 ```
 
-They use the same skin as the figures of the MLIR GEMM paper (white paper, midnight blue, orange for focus, Linux Biolinum and Inconsolata). Each SVG embeds a subset of the fonts in `build/figs/fonts`, so it looks the same in an `<img>` on any browser.
+They use the same skin as the figures of the MLIR GEMM paper (white paper, midnight blue, orange for focus, Linux Biolinum and Inconsolata). Each SVG embeds a subset of the fonts in `posts/images/fonts`, so it looks the same in an `<img>` on any browser.
+The SVGs are committed. Run the script only to change a figure. The build does not run it, and does not publish the script or the fonts.
 
 ## Where things are
 

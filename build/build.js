@@ -2,7 +2,8 @@
 // Builds the whole site into _site/:
 //   - static/ is copied as is;
 //   - posts/**/*.md and proposals/**/*.md become pages (build/markdown.js),
-//     and the other files next to them (images, code) are copied;
+//     and the other files next to them (images, code) are copied, except the
+//     scripts that draw figures and their fonts;
 //   - index, research, open source, posts and proposals lists come from
 //     data/ and the Markdown front matter (build/pages);
 //   - feed.xml (build/feed.js).
@@ -35,7 +36,7 @@ fs.cpSync(path.join(ROOT, 'static'), OUT, { recursive: true });
 for (const dir of ['posts', 'proposals']) {
     fs.cpSync(path.join(ROOT, dir), path.join(OUT, dir), {
         recursive: true,
-        filter: (src) => !src.endsWith('.md'),
+        filter: (src) => !/\.(md|py|ttf)$/.test(src),
     });
 }
 
