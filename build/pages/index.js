@@ -44,6 +44,32 @@ function cards({ research, posts, proposals }) {
     ).join('');
 }
 
+// <!-- Welcome to my website. -->
+// <!-- Old version:
+//                I'm Federico Bruzzone.
+//                Presently a PhD Candidate in Computer Science at the <a href="https://www.unimi.it/en">University of Milan</a>.
+//                I have a strong passion for (AI) <b>Compilers</b> and <b>Programming Languages</b>.
+//                I'm an active contributor to the <b>MLIR</b>, <b>LLVM</b>, and <b>IREE</b> ecosystems, with a strong interest in Rust.
+//                Outside of Computer Science, I'm a Sound Engineer and Music Composer.
+//                You can also check my <a href="https://github.com/FedericoBruzzone">GitHub</a>,
+//                the <a href="/post.html">Posts</a> section,
+//                my <a href="/opensource.html">Open Source</a> contributions, and
+//                the <a href="/research.html">Research</a> page. Free to download my <a href="/cv.pdf">CV</a>.
+// -->
+//
+// <!-- Old version 2:
+//                <img width=16px height=16px src="/icons/spark.svg"/>
+//                Hi folks, <b>Fede</b> here!
+//                I'm a CS PhD Candidate <!-- at the ADAPT Lab (<a href="https://www.unimi.it/en">Università degli Studi di Milano</a>), under the supervision of Prof. <a href="https://cazzola.di.unimi.it/">W. Cazzola</a>. -->
+//                with a passion for (AI) <b>Compilers</b> and <b>Programming Languages</b>.
+//                I'm active in the <b>LLVM</b> community as a co-maintainer of the <b>MLIR</b> <i>Vector</i> dialect, and I'm a fan of IREE and Rust, too.
+//                Sound engineer and music composer on the side.
+//                Feel free to check out my <a href="https://github.com/FedericoBruzzone">GitHub profile</a>,
+//                the <a href="/post.html">Posts</a>,
+//                the <a href="/research.html">Research</a> page, and the <a href="/proposals.html">Project Proposals</a>, or grab my <a href="/cv.pdf">CV</a>.
+//                <a href="#contact-info" onclick="document.getElementById('contact-info').toggleAttribute('hidden'); return false;">Press me for contact info</a>.
+// -->
+
 function indexPage(ctx) {
     return {
         path: 'index.html',
@@ -53,33 +79,21 @@ function indexPage(ctx) {
         </h1>
 
         <div class="about-card">
-                <img src="/images/me_square.jpg" alt="Federico Bruzzone" class="profile-photo">
+                <div class="about-side">
+                    <img src="/images/me.jpg" alt="Federico Bruzzone" class="profile-photo">
+                    <a href="#contact-info" class="link-badge badge-gray" onclick="document.getElementById('contact-info').toggleAttribute('hidden'); return false;">Contact info</a>
+                </div>
                 <div class="about-intro">
                     <p>
-                    <!-- Welcome to my website. -->
-                    <img width=16px height=16px src="/icons/spark.svg"/>
-                    <!-- Old version:
-                        Hi folks!
-                        I'm Federico Bruzzone.
-                        Presently a PhD Candidate in Computer Science at the <a href="https://www.unimi.it/en">University of Milan</a>.
-                        I have a strong passion for (AI) <b>Compilers</b> and <b>Programming Languages</b>.
-                        I'm an active contributor to the <b>MLIR</b>, <b>LLVM</b>, and <b>IREE</b> ecosystems, with a strong interest in Rust.
-                        Outside of Computer Science, I'm a Sound Engineer and Music Composer.
-                        You can also check my <a href="https://github.com/FedericoBruzzone">GitHub</a>,
-                        the <a href="/post.html">Posts</a> section,
-                        my <a href="/opensource.html">Open Source</a> contributions, and
-                        the <a href="/research.html">Research</a> page. Free to download my <a href="/cv.pdf">CV</a>.
-                    -->
                         Hi folks, <b>Fede</b> here!
-                        I'm a CS PhD Candidate <!-- at the ADAPT Lab (<a href="https://www.unimi.it/en">Università degli Studi di Milano</a>), under the supervision of Prof. <a href="https://cazzola.di.unimi.it/">W. Cazzola</a>. -->
-                        with a passion for (AI) <b>Compilers</b> and <b>Programming Languages</b>.
-                        I'm active in the <b>LLVM</b> community as a co-maintainer of the <b>MLIR</b> <i>Vector</i> dialect, and I'm a fan of IREE and Rust, too.
-                        Sound engineer and music composer on the side.
-                        Feel free to check out my <a href="https://github.com/FedericoBruzzone">GitHub profile</a>,
-                        the <a href="/post.html">Posts</a>,
-                        the <a href="/research.html">Research</a> page, and the <a href="/proposals.html">Project Proposals</a>, or grab my <a href="/cv.pdf">CV</a>.
-                        <a href="#contact-info" onclick="document.getElementById('contact-info').toggleAttribute('hidden'); return false;">Press me for contact info</a>.
+                        I'm a CS <b>PhD Candidate</b> working at the intersection of <b>compilers</b>, <b>HPC</b>, and <b>computer architecture</b>.
+                        I'm an <b>LLVM</b> contributor and co-maintainer of the <b>MLIR Vector dialect</b>.
+                        These days I work on <b>AI acceleration</b> through compiler optimizations, vectorization, and high-performance kernels for AArch64.
+                        I'm also into AI/ML compilers and programming languages like Rust.
+                        Orthogonally, I'm a sound engineer and music composer.
+                        Check out my <a href="https://github.com/FedericoBruzzone">GitHub</a>, <a href="/research.html">Research</a>, and <a href="/post.html">Posts</a>, or grab my <a href="/cv.pdf">CV</a>.
                     </p>
+                </div>
 
             <div id="social-links"><div class="footer-contacts" style="margin-top:0; margin-bottom:0;">
 ${contactIcons()}
@@ -143,7 +157,6 @@ ${contactIcons()}
                     </table>
                 </div>
             </div>
-                </div>
             </div>
         </div>
 

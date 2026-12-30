@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Roboto&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,700;1,400;1,700&display=swap");
 
 :root {
     --background-color : rgb(250 , 250 , 250 );
@@ -571,7 +571,7 @@ tr:nth-child(even) {
 .about-card {
     display: grid;
     grid-template-columns: 160px 1fr;
-    gap: 24px;
+    gap: 8px 24px;
     align-items: start;
     padding: 24px;
     border: 1px solid var(--table-back-color);
@@ -588,10 +588,22 @@ tr:nth-child(even) {
     margin-top: 0.5rem;
 }
 
+.about-side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
 .about-intro p {
     margin-top: 0.5em;
     margin-bottom: 0.2em;
     line-height: 1.65;
+}
+
+#social-links,
+#contact-info {
+    grid-column: 1 / -1;
 }
 
 #social-links .footer-contacts {
@@ -607,9 +619,9 @@ tr:nth-child(even) {
         text-align: center;
     }
 
-    .profile-photo {
+    .about-side {
         justify-self: center;
-        margin: 0 auto;
+        width: 160px;
     }
 
     .about-intro {
