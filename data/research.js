@@ -5,11 +5,11 @@ module.exports = {
       url: "/publications/Bruzzone26e/Bruzzone26e.pdf",
       authors: "F. Bruzzone, W. Cazzola, and L. Favalli",
       venue: "<b>ACM Transactions on Programming Languages and Systems (TOPLAS)</b>",
-      // TODO: add the DOI to the note and a publisher link once it is assigned
-      note: 'Journal Ranked Q2',
+      note: 'Journal Ranked Q2 &middot; DOI: <a href="https://doi.org/10.1145/3864023">10.1145/3864023</a>',
       links: [
         { label: "bib", url: "/publications/Bruzzone26e/Bruzzone26e.bib" },
         { label: "pdf", url: "/publications/Bruzzone26e/Bruzzone26e.pdf" },
+        { label: "ACM DL", url: "https://doi.org/10.1145/3864023" },
         { label: "arXiv", url: "https://arxiv.org/abs/2602.03777" },
       ],
       date: "November, 2026"
