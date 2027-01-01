@@ -375,9 +375,9 @@ module.exports = {
   ],
 
   openSourceSummary: [
-    { name: "MLIR/LLVM", repo: "llvm/llvm-project", project: "llvm-project", prs: 79, merged: 67, reviews: 300, issues: 13 },
+    { name: "MLIR/LLVM", repo: "llvm/llvm-project", project: "llvm-project", prs: 82, merged: 69, reviews: 328, issues: 13 },
     { name: "IREE", repo: "iree-org/iree", project: "iree", prs: 7, merged: 6, reviews: 8, issues: 8 },
-    { name: "Source Matching and Rewriting", repo: "PGL-SMR/Source-Matching-and-Rewriting", project: "source-matching", prs: 33, merged: 32, reviews: 7, issues: 0 },
+    { name: "Source Matching and Rewriting", repo: "PGL-SMR/Source-Matching-and-Rewriting", project: "source-matching", prs: 33, merged: 32, reviews: 8, issues: 0 },
     { name: "LLVM Lighthouse", repo: "llvm/lighthouse", project: "lighthouse", prs: 2, merged: 1, reviews: 0, issues: 0 },
     { name: "Rust", repo: "rust-lang/rust", project: "rustc", prs: 4, merged: 2, reviews: 2, issues: 1 },
     { name: "rustworkx", repo: "Qiskit/rustworkx", project: "rustworkx", prs: 1, merged: 1, reviews: 0, issues: 1 }
@@ -462,6 +462,162 @@ module.exports = {
   ],
 
   openSourceContributions: [
+    {
+      title: "[mlir][vector] Lower Xfers masked in `-convert-vector-to-scf` (full unroll)",
+      url: "https://github.com/llvm/llvm-project/pull/254053",
+      date: "2026/12/24",
+      project: "llvm-project"
+    },
+    {
+      title: "[mlir][vector] Lower Xfers masked in `-convert-vector-to-scf`",
+      url: "https://github.com/llvm/llvm-project/pull/254039",
+      date: "2026/12/24",
+      project: "llvm-project"
+    },
+    {
+      title: "[mlir][vector] Distribute Xfers masked in warp distribution",
+      url: "https://github.com/llvm/llvm-project/pull/252128",
+      date: "2026/12/18",
+      project: "llvm-project"
+    },
+    {
+      title: "[mlir][vector] Lower masked Xfers to `vector.masked{load, store}`",
+      url: "https://github.com/llvm/llvm-project/pull/247951",
+      date: "2026/12/18",
+      project: "llvm-project"
+    },
+    {
+      title: "[mlir][vector] Support `vector.mask` in rank-reducing Xfers",
+      url: "https://github.com/llvm/llvm-project/pull/252123",
+      date: "2026/12/16",
+      project: "llvm-project"
+    },
+    {
+      title: "[mlir][ArmSME] Lower Xfers masked in `VectorToArmSME`",
+      url: "https://github.com/llvm/llvm-project/pull/251207",
+      date: "2026/12/16",
+      project: "llvm-project"
+    },
+    {
+      title: "Add a benchmark harness and fix the rewrites it exposed",
+      url: "https://github.com/PGL-SMR/Source-Matching-and-Rewriting/pull/42",
+      date: "2026/12/14",
+      project: "source-matching"
+    },
+    {
+      title: "[mlir][nvgpu] Convert reads masked by `vector.mask` to async copies",
+      url: "https://github.com/llvm/llvm-project/pull/251219",
+      date: "2026/12/11",
+      project: "llvm-project"
+    },
+    {
+      title: "[mlir][vector] Use `getMaskingOpOrSelf` for the root op of masked ops (NFC)",
+      url: "https://github.com/llvm/llvm-project/pull/247558",
+      date: "2026/12/09",
+      project: "llvm-project"
+    },
+    {
+      title: "[mlir][test] Stop ignoring `FILECHECK_OPTS` and give FileCheck its colors back",
+      url: "https://github.com/llvm/llvm-project/pull/249796",
+      date: "2026/12/08",
+      project: "llvm-project"
+    },
+    {
+      title: "[mlir][x86] Lower contractions whose accumulator write is in `vector.mask`",
+      url: "https://github.com/llvm/llvm-project/pull/247555",
+      date: "2026/12/08",
+      project: "llvm-project"
+    },
+    {
+      title: "[mlir][memref] Flatten Xfers masked by `vector.mask`",
+      url: "https://github.com/llvm/llvm-project/pull/247241",
+      date: "2026/12/04",
+      project: "llvm-project"
+    },
+    {
+      title: "[mlir][ArmSME] Legalize writes in `vector.mask`",
+      url: "https://github.com/llvm/llvm-project/pull/246947",
+      date: "2026/12/04",
+      project: "llvm-project"
+    },
+    {
+      title: "[mlir][linalg] Add `operands_to_pack` to `structured.pack`",
+      url: "https://github.com/llvm/llvm-project/pull/241195",
+      date: "2026/12/04",
+      project: "llvm-project"
+    },
+    {
+      title: "[mlir][vector] Require matching element types for vector xfers",
+      url: "https://github.com/llvm/llvm-project/pull/239164",
+      date: "2026/12/04",
+      project: "llvm-project"
+    },
+    {
+      title: "Bump the upstream LLVM image to 38f8c125366",
+      url: "https://github.com/PGL-SMR/Source-Matching-and-Rewriting/pull/40",
+      date: "2026/12/01",
+      project: "source-matching"
+    },
+    {
+      title: "Skip a rewrite whose pattern has several loops",
+      url: "https://github.com/PGL-SMR/Source-Matching-and-Rewriting/pull/39",
+      date: "2026/12/01",
+      project: "source-matching"
+    },
+    {
+      title: "Add the `prefetch` directive",
+      url: "https://github.com/PGL-SMR/Source-Matching-and-Rewriting/pull/37",
+      date: "2026/11/29",
+      project: "source-matching"
+    },
+    {
+      title: "[docs] Minor fix to `fuzzer-bug.md` template after #244657 (NFC)",
+      url: "https://github.com/llvm/llvm-project/pull/246416",
+      date: "2026/11/26",
+      project: "llvm-project"
+    },
+    {
+      title: "[mlir][vector] Bail out on region-masked Xfers in patterns that ignore the mask",
+      url: "https://github.com/llvm/llvm-project/pull/244300",
+      date: "2026/11/26",
+      project: "llvm-project"
+    },
+    {
+      title: "Add the fission directive",
+      url: "https://github.com/PGL-SMR/Source-Matching-and-Rewriting/pull/35",
+      date: "2026/11/26",
+      project: "source-matching"
+    },
+    {
+      title: "Use `smr-dev-upstream` as the image tag",
+      url: "https://github.com/PGL-SMR/Source-Matching-and-Rewriting/pull/34",
+      date: "2026/11/26",
+      project: "source-matching"
+    },
+    {
+      title: "Add the `unroll_full` directive",
+      url: "https://github.com/PGL-SMR/Source-Matching-and-Rewriting/pull/33",
+      date: "2026/11/26",
+      project: "source-matching"
+    },
+    {
+      title: "[mlir][vector] Do not emulate narrow-type masked Xfer reads",
+      url: "https://github.com/llvm/llvm-project/pull/244883",
+      date: "2026/11/25",
+      project: "llvm-project"
+    },
+    {
+      title: "[mlir][vector] Drop inner-most unit dims of Xfers masked by `vector.mask`",
+      url: "https://github.com/llvm/llvm-project/pull/244876",
+      date: "2026/11/25",
+      project: "llvm-project"
+    },
+    {
+      title: "[mlir][vector] Do not hoist masked Xfers as plain subset extractions",
+      url: "https://github.com/llvm/llvm-project/pull/244557",
+      date: "2026/11/25",
+      project: "llvm-project"
+    },
     {
       title: "[mlir][vector] Specify the masked-off lanes of `Xfer`s under `vector.mask` (NFC)",
       url: "https://github.com/llvm/llvm-project/pull/242991",
